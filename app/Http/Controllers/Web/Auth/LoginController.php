@@ -12,7 +12,12 @@ class LoginController extends Controller
 {
     public function show(): View
     {
-        return view('auth.login');
+        $demo = (bool) config('cargotrace.demo_login');
+
+        return view('auth.login', [
+            'demoAccounts' => $demo ? config('cargotrace.demo_accounts') : [],
+            'demoPassword' => config('cargotrace.demo_password'),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -31,7 +36,8 @@ class LoginController extends Controller
         // Prevent session fixation.
         $request->session()->regenerate();
 
-        return redirect()->intended(route('shipments.index'));
+        // After signing in, land on the live world map.
+        return redirect()->intended(route('tracking.index'));
     }
 
     public function destroy(Request $request): RedirectResponse

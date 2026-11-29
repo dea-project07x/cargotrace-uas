@@ -2,11 +2,175 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
-@source "../**/*.blade.php";
-@source "../**/*.js";
-@source "../**/*.vue";
+@source '../**/*.blade.php';
+@source '../**/*.js';
 
+/*
+ | Autumn palette. The default Tailwind colour names are re-mapped to warm, natural tones,
+ | so every existing utility (bg-sky-600, text-slate-500, ...) picks up the theme:
+ |   slate -> warm cream/brown neutrals     sky    -> terracotta (primary)
+ |   blue  -> teal                          indigo -> plum
+ |   green -> olive                         orange -> ochre
+ |   yellow-> mustard                       red    -> brick
+ */
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Nunito', ui-rounded, 'Hiragino Maru Gothic ProN', ui-sans-serif, system-ui, sans-serif;
+
+    --color-slate-50: #fdf8ee;
+    --color-slate-100: #f7eedb;
+    --color-slate-200: #ecdcc0;
+    --color-slate-300: #d9c3a0;
+    --color-slate-400: #85704e;
+    --color-slate-500: #7a6548;
+    --color-slate-600: #5e4c36;
+    --color-slate-700: #4a3b29;
+    --color-slate-800: #382c1f;
+    --color-slate-900: #271e15;
+
+    --color-gray-50: #f6f1ea;
+    --color-gray-100: #ede5d9;
+    --color-gray-200: #ddd2c2;
+    --color-gray-300: #c9bba7;
+    --color-gray-500: #8c8070;
+    --color-gray-600: #6f6455;
+    --color-gray-700: #54493c;
+
+    --color-sky-50: #fdf1e8;
+    --color-sky-100: #fbe0cb;
+    --color-sky-200: #f6c4a0;
+    --color-sky-300: #eea06c;
+    --color-sky-400: #e4814a;
+    --color-sky-500: #d4652b;
+    --color-sky-600: #bd5220;
+    --color-sky-700: #9a421a;
+    --color-sky-800: #7a3518;
+    --color-sky-900: #5c2914;
+
+    --color-blue-50: #e8f4f1;
+    --color-blue-500: #3f8f82;
+    --color-blue-600: #2f7a6e;
+    --color-blue-700: #25645a;
+
+    --color-indigo-50: #f6ecf3;
+    --color-indigo-500: #94597f;
+    --color-indigo-600: #7d4569;
+    --color-indigo-700: #653756;
+
+    --color-green-50: #f3f6e4;
+    --color-green-500: #8a9c3a;
+    --color-green-600: #6b7f2a;
+    --color-green-700: #55661f;
+
+    --color-red-50: #fbecea;
+    --color-red-500: #cc4a3e;
+    --color-red-600: #b4332f;
+    --color-red-700: #8f2724;
+    --color-red-800: #741f1d;
+
+    --color-orange-50: #fdf3dc;
+    --color-orange-200: #efd49a;
+    --color-orange-500: #d89418;
+    --color-orange-600: #bf7d0e;
+    --color-orange-700: #96600b;
+    --color-orange-900: #6b4508;
+
+    --color-yellow-50: #faf5d3;
+    --color-yellow-500: #cfae1c;
+    --color-yellow-600: #b3951a;
+    --color-yellow-800: #6f5d0f;
+}
+
+body {
+    background-image:
+        radial-gradient(circle at 8% 0%, rgb(228 129 74 / 0.12), transparent 38%),
+        radial-gradient(circle at 92% 8%, rgb(107 127 42 / 0.10), transparent 34%);
+    background-attachment: fixed;
+}
+
+/* ------------------------------------------------------------------ cute animations */
+@keyframes kawaii-bob {
+    0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+    50% { transform: translateY(-8px) rotate(1.5deg); }
+}
+
+@keyframes kawaii-blink {
+    0%, 92%, 100% { transform: scaleY(1); }
+    95% { transform: scaleY(0.1); }
+}
+
+@keyframes kawaii-wiggle {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-8deg); }
+    75% { transform: rotate(8deg); }
+}
+
+@keyframes leaf-fall {
+    0% { transform: translate3d(0, -12vh, 0) rotate(0deg); opacity: 0; }
+    10% { opacity: 0.9; }
+    50% { transform: translate3d(46px, 50vh, 0) rotate(180deg); }
+    100% { transform: translate3d(-34px, 112vh, 0) rotate(360deg); opacity: 0.85; }
+}
+
+@keyframes pulse-ring {
+    0% { transform: scale(0.5); opacity: 0.85; }
+    100% { transform: scale(2.1); opacity: 0; }
+}
+
+@keyframes route-march {
+    to { stroke-dashoffset: -36; }
+}
+
+@keyframes pop-in {
+    from { opacity: 0; transform: translateY(10px) scale(0.97); }
+    to { opacity: 1; transform: none; }
+}
+
+.kawaii-bob { animation: kawaii-bob 4s ease-in-out infinite; }
+.kawaii-blink { transform-box: fill-box; transform-origin: center; animation: kawaii-blink 5s infinite; }
+.pop-in { animation: pop-in 0.5s ease-out both; }
+
+.leaf-fall { position: absolute; top: 0; animation: leaf-fall linear infinite; will-change: transform; }
+
+.hover-lift { transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease; }
+.hover-lift:hover { transform: translateY(-3px); box-shadow: 0 10px 22px -10px rgb(92 41 20 / 0.45); }
+.hover-lift:active { transform: translateY(0) scale(0.98); }
+
+.group:hover .wiggle-on-hover { animation: kawaii-wiggle 0.6s ease-in-out; transform-origin: 50% 90%; }
+
+/* ------------------------------------------------------------------ map details */
+.route-remaining { animation: route-march 1.2s linear infinite; }
+
+.parcel-marker { background: none; border: none; }
+.parcel-marker .parcel-bob { animation: kawaii-bob 2.4s ease-in-out infinite; filter: drop-shadow(0 4px 4px rgb(60 30 10 / 0.35)); }
+
+.pulse-marker { background: none; border: none; }
+.pulse-marker .pulse-ring {
+    display: block;
+    width: 28px;
+    height: 28px;
+    border-radius: 9999px;
+    background: rgb(228 129 74 / 0.45);
+    border: 2px solid #e4814a;
+    animation: pulse-ring 1.6s ease-out infinite;
+}
+
+.leaflet-container { font-family: inherit; background: #efe6d4; }
+.leaflet-popup-content-wrapper { border-radius: 14px; }
+.leaflet-control-layers, .leaflet-bar { border-radius: 12px !important; }
+
+/* Selected timeline entry / journey step */
+[data-map-focus][aria-current='true'],
+[data-step][aria-current='true'] {
+    background-color: var(--color-sky-50);
+    box-shadow: inset 0 0 0 2px var(--color-sky-200);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+
+    .leaf-fall { display: none; }
 }

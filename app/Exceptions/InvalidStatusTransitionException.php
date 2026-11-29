@@ -20,15 +20,16 @@ class InvalidStatusTransitionException extends DomainException
         parent::__construct("Invalid {$subject} transition from {$from} to {$to}. {$hint}");
     }
 
+    /** Always reported under the "status" key (shipments and exceptions), as JSON for the API or as a form error. */
     public function render(Request $request)
     {
         if ($request->expectsJson() || $request->is('api/*')) {
             return response()->json([
                 'message' => $this->getMessage(),
-                'errors' => [$this->subject => [$this->getMessage()]],
+                'errors' => ['status' => [$this->getMessage()]],
             ], 422);
         }
 
-        return back()->withErrors([$this->subject => $this->getMessage()]);
+        return back()->withErrors(['status' => $this->getMessage()]);
     }
 }

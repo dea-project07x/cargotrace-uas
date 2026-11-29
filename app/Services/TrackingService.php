@@ -23,9 +23,9 @@ class TrackingService
     /**
      * Append a tracking event. History is never overwritten.
      *
-     * Rules: shipment must not be terminal; occurred_at may not be in the
-     * future nor earlier than the latest event; a status that differs from the
-     * current one must be a valid transition (else InvalidStatusTransitionException).
+     * Rules: shipment must not be terminal; occurred_at may not be in the future nor earlier
+     * than the minute of the latest event (forms capture minute precision); a status that
+     * differs from the current one must be a valid transition (else InvalidStatusTransitionException).
      *
      * @param array<string, mixed> $data
      */
@@ -52,7 +52,7 @@ class TrackingService
             $last = $shipment->trackingEvents()->reorder()
                 ->orderByDesc('occurred_at')->orderByDesc('id')->first();
 
-            if ($last && $occurredAt->lt($last->occurred_at)) {
+            if ($last && $occurredAt->lt($last->occurred_at->copy()->startOfMinute())) {
                 throw ValidationException::withMessages([
                     'occurred_at' => [
                         'The event time cannot be earlier than the latest event ('

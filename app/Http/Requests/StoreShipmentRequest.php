@@ -13,6 +13,24 @@ class StoreShipmentRequest extends FormRequest
         return $this->user()->can('create', Shipment::class);
     }
 
+    /**
+     * The web form always shows at least one item row. Rows left completely empty are
+     * dropped for browser submissions; the JSON API stays strict.
+     */
+    protected function prepareForValidation(): void
+    {
+        if ($this->expectsJson() || $this->is('api/*') || ! is_array($this->input('items'))) {
+            return;
+        }
+
+        $this->merge([
+            'items' => array_values(array_filter(
+                $this->input('items'),
+                fn ($item) => is_array($item) && trim((string) ($item['description'] ?? '')) !== ''
+            )),
+        ]);
+    }
+
     public function rules(): array
     {
         return [

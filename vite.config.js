@@ -10,6 +10,7 @@ export default defineConfig({
                 'resources/js/app.js',
                 'resources/js/shipment-map.js',
                 'resources/js/tracking-map.js',
+                'resources/js/dashboard.js',
             ],
             refresh: true,
         }),

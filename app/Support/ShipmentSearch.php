@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\ShipmentStatus;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Rule;
 
@@ -23,7 +24,7 @@ class ShipmentSearch
             'origin_id' => ['nullable', 'integer'],
             'destination_id' => ['nullable', 'integer'],
             'from' => ['nullable', 'date'],                        // expected_departure_at >= from
-            'to' => ['nullable', 'date', 'after_or_equal:from'],   // expected_departure_at <= to
+            'to' => ['nullable', 'date', 'after_or_equal:from'],   // expected_departure_at <= to (a plain date includes that whole day)
             'delayed' => ['nullable', 'boolean'],
             'sort' => ['nullable', Rule::in(self::SORTABLE)],
             'direction' => ['nullable', Rule::in(['asc', 'desc'])],
@@ -44,7 +45,10 @@ class ShipmentSearch
             ->when($filters['origin_id'] ?? null, fn ($q, $v) => $q->where('origin_id', $v))
             ->when($filters['destination_id'] ?? null, fn ($q, $v) => $q->where('destination_id', $v))
             ->when($filters['from'] ?? null, fn ($q, $v) => $q->where('expected_departure_at', '>=', $v))
-            ->when($filters['to'] ?? null, fn ($q, $v) => $q->where('expected_departure_at', '<=', $v))
+            ->when($filters['to'] ?? null, function ($q, $v) {
+                $limit = strlen((string) $v) <= 10 ? Carbon::parse($v)->endOfDay() : Carbon::parse($v);
+                $q->where('expected_departure_at', '<=', $limit);
+            })
             ->when(
                 array_key_exists('delayed', $filters) && $filters['delayed'] !== null,
                 fn ($q) => $q->where('is_delayed', filter_var($filters['delayed'], FILTER_VALIDATE_BOOLEAN))

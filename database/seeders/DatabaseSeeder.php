@@ -148,5 +148,8 @@ class DatabaseSeeder extends Seeder
         $spawn($c1, $carrier['pbl'], $sub, $syd, 'Packaged goods', 2500, 30, -20, -400, [
             [25, $B, $sub, 'Booking confirmed', null],
         ]);
+
+        // World ports for the dashboard's weather monitoring
+        $this->call(PortsSeeder::class);
     }
 }

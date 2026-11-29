@@ -6,8 +6,8 @@ use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
-    public function test_the_root_url_redirects_to_the_shipment_list(): void
+    public function test_the_root_url_redirects_to_the_live_map(): void
     {
-        $this->get('/')->assertRedirect('/shipments');
+        $this->get('/')->assertRedirect('/tracking');
     }
 }

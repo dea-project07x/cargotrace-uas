@@ -58,7 +58,7 @@ class WebShipmentMapTest extends TestCase
                     && count($map['points']) === 2
                     && $map['points'][0]['description'] === 'Position A'
                     && $map['points'][1]['description'] === 'Position B'
-                    && $map['current']['lat'] === 3.0     // latest event that has coordinates
+                    && abs($map['current']['lat'] - 3.0) < 1e-9     // latest event that has coordinates
                     && $map['delivered'] === false;
             });
     }
@@ -86,5 +86,21 @@ class WebShipmentMapTest extends TestCase
         $this->actingAs($customer)->get("/shipments/{$shipment->id}")
             ->assertOk()
             ->assertDontSee('<script>alert(1)</script>', false);
+    }
+
+    public function test_timeline_steps_with_a_position_can_focus_the_map(): void
+    {
+        $customer = $this->userWithRole(UserRole::Customer);
+        $shipment = $this->shipmentFor($customer, ShipmentStatus::InTransit);
+
+        $withPosition = $this->event($shipment, ['description' => 'Has position', 'occurred_at' => now()->subHours(3), 'latitude' => 1.25, 'longitude' => 103.5]);
+        $withoutPosition = $this->event($shipment, ['description' => 'Has no position', 'occurred_at' => now()->subHours(2)]);
+
+        $this->actingAs($customer)->get("/shipments/{$shipment->id}")
+            ->assertOk()
+            ->assertSee('data-map-focus="destination"', false)
+            ->assertSee('data-map-focus="event" data-event-id="'.$withPosition->id.'"', false)
+            ->assertDontSee('data-event-id="'.$withoutPosition->id.'"', false)
+            ->assertViewHas('mapData', fn (array $map) => $map['points'][0]['id'] === $withPosition->id);
     }
 }

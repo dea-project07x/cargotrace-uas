@@ -19,7 +19,7 @@ class UpdateShipmentRequest extends FormRequest
             'customer_id' => ['sometimes', 'integer', Rule::exists('users', 'id')->where('role', 'customer')],
             'carrier_id' => ['sometimes', 'integer', Rule::exists('carriers', 'id')->where('is_active', true)],
             'origin_id' => ['sometimes', 'integer', 'exists:locations,id'],
-            'destination_id' => ['sometimes', 'integer', 'exists:locations,id'],
+            'destination_id' => ['sometimes', 'integer', 'exists:locations,id', 'different:origin_id'],
             'cargo_type' => ['sometimes', 'string', 'max:100'],
             'weight_kg' => ['sometimes', 'numeric', 'min:0.01', 'max:10000000'],
             'volume_cbm' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:10000000'],

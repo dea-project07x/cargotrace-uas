@@ -1,5 +1,6 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { COLORS, addBaseLayers, parcelIcon, prefersReducedMotion, scrollIntoViewIfNeeded } from './map-layers';
 
 const BADGE = 'inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ';
 
@@ -18,19 +19,9 @@ const DELAY_CLASSES = {
     LOW: 'bg-yellow-50 text-yellow-800 ring-yellow-600/20',
 };
 
-const STATUS_COLORS = {
-    CREATED: '#64748b',
-    BOOKED: '#3b82f6',
-    PICKED_UP: '#6366f1',
-    IN_TRANSIT: '#0284c7',
-    DELIVERED: '#16a34a',
-    CANCELLED: '#9ca3af',
-};
-
-const DELAY_COLORS = { HIGH: '#dc2626', MEDIUM: '#f97316', LOW: '#eab308' };
-
 const FINISHED = ['DELIVERED', 'CANCELLED'];
 const REFRESH_MS = 60000;
+const WORLD = L.latLngBounds([-85, -180], [85, 180]);
 
 // All user-supplied text is inserted with textContent, never innerHTML.
 function el(tag, className = '', text = null) {
@@ -40,7 +31,7 @@ function el(tag, className = '', text = null) {
     return node;
 }
 
-const colorFor = (s) => (s.is_delayed && DELAY_COLORS[s.delay_severity]) || STATUS_COLORS[s.status] || '#64748b';
+const colorFor = (s) => (s.is_delayed && COLORS.delay[s.delay_severity]) || COLORS.status[s.status] || COLORS.status.CREATED;
 
 const statusBadge = (s) => el('span', BADGE + (STATUS_CLASSES[s.status] ?? STATUS_CLASSES.CREATED), s.status.replace(/_/g, ' '));
 
@@ -60,24 +51,50 @@ function init(app) {
     const $ = (id) => document.getElementById(id);
 
     const dataUrl = app.dataset.url;
+    const reduceMotion = prefersReducedMotion();
+    const mapEl = $('tracking-map');
+    const panelEl = $('track-panel');
+    const sideEl = $('track-side');
     const listEl = $('track-list');
     const searchEl = $('track-search');
     const statusEl = $('track-status');
     const countEl = $('track-count');
     const updatedEl = $('track-updated');
     const errorEl = $('track-error');
+    const hintEl = $('track-hint');
     const detailEl = $('track-detail');
+    const stepsEl = $('d-steps');
     const replayWrap = $('replay');
     const slider = $('replay-slider');
     const playBtn = $('replay-play');
     const replayInfo = $('replay-info');
 
-    const map = L.map($('tracking-map'), { worldCopyJump: true }).setView([0, 110], 3);
+    // ---------------------------------------------------------------- the whole world, edge to edge
+    const map = L.map(mapEl, {
+        zoomControl: false,
+        zoomSnap: 0.25,
+        zoomDelta: 0.5,
+        wheelPxPerZoomLevel: 90,
+        maxBoundsViscosity: 1.0,
+    });
 
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(map);
+    addBaseLayers(map, { scalePosition: 'bottomright' });
+    L.control.zoom({ position: 'topright' }).addTo(map);
+    map.setMaxBounds(WORLD);
+
+    // Lowest zoom at which the map still fills the screen with the world (no blank area, no repeats).
+    const updateMinZoom = () => {
+        map.setMinZoom(0);
+        map.setMinZoom(map.getBoundsZoom(WORLD, true));
+    };
+
+    const showWorld = (animate = false) => {
+        updateMinZoom();
+        map.setView([18, 10], map.getMinZoom(), { animate });
+    };
+
+    showWorld();
+    map.on('resize', updateMinZoom);
 
     const fleetLayer = L.layerGroup().addTo(map);
     const routeLayer = L.layerGroup().addTo(map);
@@ -88,6 +105,18 @@ function init(app) {
     let timer = null;
 
     const selected = () => shipments.find((s) => s.id === selectedId) ?? null;
+    const fly = (latlng, zoom = 6) => map.flyTo(latlng, Math.max(map.getZoom(), zoom), { animate: !reduceMotion, duration: 1.2 });
+
+    // Keep the route clear of the floating panels on large screens.
+    const fitOptions = () => {
+        if (!window.matchMedia('(min-width: 1024px)').matches) return { padding: [30, 30], maxZoom: 8 };
+
+        return {
+            paddingTopLeft: [panelEl.offsetWidth + 40, 40],
+            paddingBottomRight: [sideEl.offsetWidth + 40, 40],
+            maxZoom: 8,
+        };
+    };
 
     // ---------------------------------------------------------------- filtering
     function matches(s) {
@@ -109,12 +138,11 @@ function init(app) {
     }
 
     // ---------------------------------------------------------------- rendering
-    function render(fit) {
+    function render() {
         const visible = shipments.filter(matches);
         countEl.textContent = `${visible.length} of ${shipments.length} shipments`;
         renderList(visible);
         renderMarkers(visible);
-        if (fit && selectedId === null) fitToMarkers(visible);
     }
 
     function renderList(visible) {
@@ -127,11 +155,13 @@ function init(app) {
 
         visible.forEach((s) => {
             const li = el('li');
-            const button = el('button', 'block w-full px-3 py-3 text-left hover:bg-slate-50' + (s.id === selectedId ? ' bg-sky-50' : ''));
+            const isSelected = s.id === selectedId;
+            const button = el('button', 'hover-lift block w-full px-3 py-3 text-left hover:bg-slate-50' + (isSelected ? ' bg-sky-50' : ''));
             button.type = 'button';
+            if (isSelected) button.dataset.selected = 'true';
 
             const top = el('div', 'flex items-center justify-between gap-2');
-            top.appendChild(el('span', 'font-medium text-sky-700', s.number));
+            top.appendChild(el('span', 'font-bold text-sky-700', s.number));
             top.appendChild(statusBadge(s));
 
             const route = el('div', 'mt-1 text-xs text-slate-500', `${s.origin.city} \u2192 ${s.destination.city}`);
@@ -145,6 +175,9 @@ function init(app) {
             li.appendChild(button);
             listEl.appendChild(li);
         });
+
+        const current = listEl.querySelector('[data-selected]');
+        if (current) current.scrollIntoView({ block: 'nearest' });
     }
 
     function renderMarkers(visible) {
@@ -164,16 +197,6 @@ function init(app) {
                 .on('click', () => select(s.id, true))
                 .addTo(fleetLayer);
         });
-    }
-
-    function fitToMarkers(visible) {
-        const points = visible.filter((s) => s.current).map((s) => [s.current.lat, s.current.lng]);
-        if (points.length === 0) return;
-        if (points.length === 1) {
-            map.setView(points[0], 5);
-            return;
-        }
-        map.fitBounds(L.latLngBounds(points), { padding: [40, 40], maxZoom: 6 });
     }
 
     // ---------------------------------------------------------------- selection
@@ -200,6 +223,8 @@ function init(app) {
         routeLayer.clearLayers();
         replayMarker = null;
         detailEl.classList.add('hidden');
+        hintEl.classList.remove('hidden');
+        render();
     }
 
     function dot(latlng, color, radius, tip) {
@@ -219,28 +244,37 @@ function init(app) {
         positions.forEach((p) => bounds.extend(p));
 
         if (path.length > 1) {
-            L.polyline(path, { color: '#0284c7', weight: 3 }).addTo(routeLayer);
+            L.polyline(path, { color: COLORS.routeCasing, weight: 8, opacity: 0.9 }).addTo(routeLayer);
+            L.polyline(path, { color: COLORS.route, weight: 4, lineCap: 'round', lineJoin: 'round' }).addTo(routeLayer);
         }
 
         if (!FINISHED.includes(s.status)) {
-            L.polyline([path[path.length - 1], destination], { color: '#94a3b8', weight: 2, dashArray: '6 8' }).addTo(routeLayer);
+            L.polyline([path[path.length - 1], destination], {
+                color: COLORS.remaining,
+                weight: 3,
+                dashArray: '8 10',
+                className: 'route-remaining',
+            }).addTo(routeLayer);
         }
 
         s.points.forEach((p) => {
-            dot([p.lat, p.lng], p.exception ? '#dc2626' : '#38bdf8', 4, `${p.title} \u00b7 ${p.time}`).addTo(routeLayer);
+            dot([p.lat, p.lng], p.exception ? COLORS.exception : COLORS.point, 5, `${p.title} \u00b7 ${p.time}`).addTo(routeLayer);
         });
 
-        dot(origin, '#16a34a', 7, `Origin: ${s.origin.name}`).addTo(routeLayer);
-        dot(destination, '#dc2626', 7, `Destination: ${s.destination.name}`).addTo(routeLayer);
+        dot(origin, COLORS.origin, 8, `Origin: ${s.origin.name}`).addTo(routeLayer);
+        dot(destination, COLORS.destination, 8, `Destination: ${s.destination.name}`).addTo(routeLayer);
 
         if (s.current) {
-            dot([s.current.lat, s.current.lng], colorFor(s), 11, `${s.number} \u00b7 current position`).addTo(routeLayer);
+            L.marker([s.current.lat, s.current.lng], { icon: parcelIcon(), zIndexOffset: 1000 })
+                .bindTooltip(el('span', '', `${s.number} \u00b7 current position`))
+                .addTo(routeLayer);
         }
 
-        if (fit) map.fitBounds(bounds, { padding: [50, 50], maxZoom: 8 });
+        if (fit) map.fitBounds(bounds, fitOptions());
     }
 
     function showDetail(s) {
+        hintEl.classList.add('hidden');
         detailEl.classList.remove('hidden');
 
         const number = $('d-number');
@@ -272,7 +306,53 @@ function init(app) {
             customerRow.classList.add('hidden');
         }
 
+        renderSteps(s);
         setupReplay(s);
+    }
+
+    // ---------------------------------------------------------------- journey steps (click -> map flies there)
+    function renderSteps(s) {
+        stepsEl.replaceChildren();
+
+        if (s.points.length === 0) {
+            stepsEl.appendChild(el('li', 'px-3 py-2 text-sm text-slate-500', 'No recorded positions yet.'));
+            return;
+        }
+
+        for (let i = s.points.length - 1; i >= 0; i--) {
+            const p = s.points[i];
+            const li = el('li');
+            const button = el('button', 'block w-full rounded-xl px-3 py-2 text-left text-sm hover:bg-slate-100');
+            button.type = 'button';
+            button.dataset.step = String(i);
+
+            button.appendChild(el('span', 'block font-semibold text-slate-800', p.title));
+            if (p.description) button.appendChild(el('span', 'block text-slate-600', p.description));
+            button.appendChild(el('span', 'block text-xs text-slate-400', [p.time, p.location].filter(Boolean).join(' \u00b7 ')));
+
+            button.addEventListener('click', () => focusStep(s.id, i));
+            li.appendChild(button);
+            stepsEl.appendChild(li);
+        }
+    }
+
+    function markStep(index) {
+        stepsEl.querySelectorAll('[data-step]').forEach((b) => b.removeAttribute('aria-current'));
+        const button = stepsEl.querySelector(`[data-step="${index}"]`);
+        if (button) button.setAttribute('aria-current', 'true');
+    }
+
+    function focusStep(id, index) {
+        const s = selected();
+        if (!s || s.id !== id) return;
+
+        stopReplay();
+        slider.value = index;
+        showReplayPoint(s, index);
+
+        const p = s.points[index];
+        scrollIntoViewIfNeeded(mapEl);
+        fly([p.lat, p.lng]);
     }
 
     // ---------------------------------------------------------------- replay
@@ -300,18 +380,19 @@ function init(app) {
         } else {
             replayMarker = L.circleMarker([p.lat, p.lng], {
                 radius: 13,
-                color: '#0f172a',
+                color: '#271e15',
                 weight: 3,
                 fillColor: '#ffffff',
                 fillOpacity: 0.9,
             }).addTo(routeLayer);
         }
 
-        const parts = [`${index + 1}/${s.points.length}`, p.time, p.title];
-        let text = parts.join(' \u00b7 ');
+        let text = [`${index + 1}/${s.points.length}`, p.time, p.title].join(' \u00b7 ');
         if (p.description) text += `: ${p.description}`;
         if (p.location) text += ` (${p.location})`;
         replayInfo.textContent = text;
+
+        markStep(index);
     }
 
     function stopReplay() {
@@ -354,7 +435,7 @@ function init(app) {
     });
 
     // ---------------------------------------------------------------- data loading
-    async function load({ fit = false, reselect = false } = {}) {
+    async function load({ reselect = false } = {}) {
         try {
             const response = await fetch(dataUrl, {
                 headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
@@ -368,14 +449,16 @@ function init(app) {
 
             errorEl.classList.add('hidden');
             updatedEl.textContent = `Updated ${new Date().toLocaleTimeString()}`;
-            render(fit);
 
-            if (selectedId !== null) {
-                if (!selected()) {
-                    clearSelection();
-                } else if (reselect && !timer) {
-                    select(selectedId, false);
-                }
+            if (selectedId !== null && !selected()) {
+                clearSelection(); // the selected shipment disappeared
+                return;
+            }
+
+            render();
+
+            if (selectedId !== null && reselect && !timer) {
+                select(selectedId, false);
             }
         } catch (error) {
             errorEl.textContent = 'Could not load tracking data. Check your connection; the map will retry automatically.';
@@ -383,10 +466,17 @@ function init(app) {
         }
     }
 
-    searchEl.addEventListener('input', () => render(true));
-    statusEl.addEventListener('change', () => render(true));
+    searchEl.addEventListener('input', render);
+    statusEl.addEventListener('change', render);
     $('track-refresh').addEventListener('click', () => load({ reselect: true }));
+    $('track-world').addEventListener('click', () => {
+        showWorld(!reduceMotion);
+    });
+    $('track-close').addEventListener('click', () => {
+        clearSelection();
+        showWorld(!reduceMotion);
+    });
 
-    load({ fit: true });
+    load();
     setInterval(() => load({ reselect: true }), REFRESH_MS);
 }

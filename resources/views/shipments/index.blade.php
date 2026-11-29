@@ -6,20 +6,29 @@
     @php
         $isCustomer = auth()->user()->isCustomer();
         $fmt = fn ($date) => $date ? $date->format('d M Y, H:i') : '-';
-        $inputClass = 'block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500';
-        $labelClass = 'mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500';
+        $inputClass = 'block w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-200';
+        $labelClass = 'mb-1 block text-xs font-bold uppercase tracking-wide text-slate-500';
     @endphp
 
-    <div class="mb-6">
-        <h1 class="text-2xl font-semibold text-slate-900">Shipments</h1>
-        <p class="text-sm text-slate-500">
-            {{ $shipments->total() }} {{ \Illuminate\Support\Str::plural('shipment', $shipments->total()) }}
-            @if ($isCustomer) belonging to your account @endif
-        </p>
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <x-kawaii.pumpkin class="kawaii-bob h-14 w-14" />
+            <div>
+                <h1 class="text-2xl font-extrabold text-slate-900">Shipments</h1>
+                <p class="text-sm text-slate-500">
+                    {{ $shipments->total() }} {{ \Illuminate\Support\Str::plural('shipment', $shipments->total()) }}
+                    @if ($isCustomer) belonging to your account @endif
+                </p>
+            </div>
+        </div>
+
+        @can('create', \App\Models\Shipment::class)
+            <a href="{{ route('shipments.create') }}" class="hover-lift rounded-full bg-sky-600 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-sky-700">New shipment</a>
+        @endcan
     </div>
 
     <form method="GET" action="{{ route('shipments.index') }}"
-          class="mb-6 grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-6">
+          class="mb-6 grid gap-3 rounded-2xl border-2 border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="lg:col-span-2">
             <label for="search" class="{{ $labelClass }}">Search</label>
             <input id="search" type="text" name="search" value="{{ $filters['search'] ?? '' }}"
@@ -48,6 +57,46 @@
         </div>
 
         <div>
+            <label for="carrier_id" class="{{ $labelClass }}">Carrier</label>
+            <select id="carrier_id" name="carrier_id" class="{{ $inputClass }}">
+                <option value="">All carriers</option>
+                @foreach ($carriers as $carrier)
+                    <option value="{{ $carrier->id }}" @selected((string) ($filters['carrier_id'] ?? '') === (string) $carrier->id)>{{ $carrier->name }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <div>
+            <label for="origin_id" class="{{ $labelClass }}">Origin</label>
+            <select id="origin_id" name="origin_id" class="{{ $inputClass }}">
+                <option value="">Any origin</option>
+                @foreach ($locations as $location)
+                    <option value="{{ $location->id }}" @selected((string) ($filters['origin_id'] ?? '') === (string) $location->id)>{{ $location->city }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <div>
+            <label for="destination_id" class="{{ $labelClass }}">Destination</label>
+            <select id="destination_id" name="destination_id" class="{{ $inputClass }}">
+                <option value="">Any destination</option>
+                @foreach ($locations as $location)
+                    <option value="{{ $location->id }}" @selected((string) ($filters['destination_id'] ?? '') === (string) $location->id)>{{ $location->city }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <div>
+            <label for="from" class="{{ $labelClass }}">Departs from</label>
+            <input id="from" type="date" name="from" value="{{ $filters['from'] ?? '' }}" class="{{ $inputClass }}">
+        </div>
+
+        <div>
+            <label for="to" class="{{ $labelClass }}">Departs until</label>
+            <input id="to" type="date" name="to" value="{{ $filters['to'] ?? '' }}" class="{{ $inputClass }}">
+        </div>
+
+        <div>
             <label for="sort" class="{{ $labelClass }}">Sort by</label>
             <select id="sort" name="sort" class="{{ $inputClass }}">
                 @foreach (['created_at' => 'Created', 'shipment_number' => 'Shipment number', 'expected_departure_at' => 'Departure', 'expected_arrival_at' => 'Arrival', 'status' => 'Status'] as $value => $label)
@@ -64,15 +113,15 @@
             </select>
         </div>
 
-        <div class="flex items-end gap-2 sm:col-span-2 lg:col-span-6">
-            <button type="submit" class="rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700">Apply filters</button>
-            <a href="{{ route('shipments.index') }}" class="rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Reset</a>
+        <div class="flex items-end gap-2 sm:col-span-2 lg:col-span-2">
+            <button type="submit" class="hover-lift rounded-full bg-sky-600 px-5 py-2 text-sm font-extrabold text-white hover:bg-sky-700">Apply filters</button>
+            <a href="{{ route('shipments.index') }}" class="rounded-full border-2 border-slate-200 px-5 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100">Reset</a>
         </div>
     </form>
 
-    <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+    <div class="overflow-x-auto rounded-2xl border-2 border-slate-200 bg-white">
         <table class="min-w-full divide-y divide-slate-200 text-sm">
-            <thead class="bg-slate-50 text-left text-xs font-medium uppercase tracking-wide text-slate-500">
+            <thead class="bg-slate-100 text-left text-xs font-bold uppercase tracking-wide text-slate-600">
                 <tr>
                     <th class="px-4 py-3">Shipment</th>
                     @unless ($isCustomer)
@@ -89,7 +138,7 @@
                 @forelse ($shipments as $shipment)
                     <tr class="hover:bg-slate-50">
                         <td class="whitespace-nowrap px-4 py-3">
-                            <a href="{{ route('shipments.show', $shipment) }}" class="font-medium text-sky-700 hover:underline">
+                            <a href="{{ route('shipments.show', $shipment) }}" class="font-bold text-sky-700 hover:underline">
                                 {{ $shipment->shipment_number }}
                             </a>
                             <div class="text-xs text-slate-400">{{ $shipment->cargo_type }}</div>
@@ -113,6 +162,7 @@
                 @empty
                     <tr>
                         <td colspan="{{ $isCustomer ? 6 : 7 }}" class="px-4 py-10 text-center text-slate-500">
+                            <x-kawaii.acorn class="kawaii-bob mx-auto mb-2 h-16 w-16" />
                             No shipments match your filters.
                         </td>
                     </tr>
