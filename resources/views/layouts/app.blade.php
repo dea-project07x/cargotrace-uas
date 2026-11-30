@@ -23,10 +23,25 @@
                 <span class="hidden sm:inline">Cargo<span class="text-sky-600">Trace</span></span>
             </a>
 
-            <nav class="flex items-center gap-1 text-sm sm:gap-2">
+            @php
+                $unreadNotifications = auth()->user()->unreadNotifications()->count();
+            @endphp
+
+            <nav class="flex flex-wrap items-center gap-1 text-sm sm:gap-2">
                 <a href="{{ route('dashboard.index') }}" class="rounded-full px-3 py-1.5 font-bold {{ $navLink('dashboard.*') }}">Dashboard</a>
                 <a href="{{ route('tracking.index') }}" class="rounded-full px-3 py-1.5 font-bold {{ $navLink('tracking.*') }}">Live map</a>
                 <a href="{{ route('shipments.index') }}" class="rounded-full px-3 py-1.5 font-bold {{ $navLink('shipments.*') }}">Shipments</a>
+                <a href="{{ route('notifications.index') }}" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-bold {{ $navLink('notifications.*') }}">
+                    Notifications
+                    @if ($unreadNotifications > 0)
+                        <span class="rounded-full bg-red-600 px-1.5 py-0.5 text-[11px] font-extrabold leading-none text-white">
+                            {{ $unreadNotifications > 99 ? '99+' : $unreadNotifications }}
+                        </span>
+                    @endif
+                </a>
+                @if (auth()->user()->isAdmin())
+                    <a href="{{ route('admin.carriers.index') }}" class="rounded-full px-3 py-1.5 font-bold {{ $navLink('admin.*') }}">Admin</a>
+                @endif
 
                 <span class="ms-2 hidden items-center text-slate-500 lg:inline-flex">
                     {{ auth()->user()->name }}

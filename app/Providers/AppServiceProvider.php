@@ -18,5 +18,7 @@ class AppServiceProvider extends ServiceProvider
         // Carriers & locations: admin manages, staff may read. Customers have no access.
         Gate::define('manage-reference-data', fn (User $user) => $user->isAdmin());
         Gate::define('view-reference-data', fn (User $user) => $user->isStaff());
+        Gate::define('view-audit-logs', fn (User $user) => $user->isAdmin());
+        Gate::define('manage-users', fn (User $user) => $user->isAdmin());
     }
 }
