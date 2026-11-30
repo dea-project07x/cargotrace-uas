@@ -3,7 +3,7 @@
 Global shipment visibility and tracking platform built with Laravel and MySQL.
 Final project (UAS) for Web Programming 2.
 
-> **Live demo:** _TODO: add URL after deployment_
+> **Live demo:** _Pending deployment — add public URL after deploying_
 > **Demo accounts:** see [Demo accounts](#demo-accounts)
 
 ## Problem
@@ -14,23 +14,23 @@ exceptions are not visible in one place, and operators lack a dashboard to prior
 ## Solution
 
 CargoTrace lets logistics operators manage shipments, carriers, locations and tracking events, lets customers
-follow their own shipments on a timeline and map, detects delays with deterministic rules, and tracks
-exceptions such as customs holds.
+follow their own shipments on a timeline and map, detects delays with deterministic rules, tracks
+exceptions such as customs holds, and visualizes operational KPIs and live port weather on an intelligence dashboard.
 
 ## Features
 
-- Role-based access control: **Administrator**, **Logistics Operator**, **Customer** (authorization enforced on the server)
-- Shipment lifecycle with validated status transitions
+- **Role-based access control:** **Administrator**, **Logistics Operator**, and **Customer** (authorization enforced on the server with Policies and Gates)
+- **Shipment lifecycle:** validated status transitions
   `CREATED → BOOKED → PICKED_UP → IN_TRANSIT → DELIVERED` (and `CANCELLED` from early stages)
-- Append-only tracking events with chronological timeline and current location
-- ETA and delay detection with configurable severity thresholds
-- Exception management (`CUSTOMS_HOLD`, `WEATHER_DELAY`, `PORT_CONGESTION`, `DAMAGED`, `MISROUTED`, `DOCUMENTATION_ISSUE`)
-  with `OPEN → INVESTIGATING → RESOLVED` workflow
-- REST API secured with Laravel Sanctum
-- In-app notifications and audit log
-- Search, filter, sorting and server-side pagination
-
-_Planned / in progress: web UI, Leaflet map, dashboard charts, external API integration (geocoding/weather)._
+- **Append-only tracking timeline:** chronological travel history, current coordinates, and event-to-map focus
+- **Interactive Leaflet maps:** fullscreen Live Tracking map and per-shipment route map with OpenStreetMap, Esri Topo/Streets/Satellite, OpenTopoMap, and OpenSeaMap layers
+- **ETA & deterministic delay detection:** configurable severity thresholds (`LOW`, `MEDIUM`, `HIGH`) with stored delay reasoning
+- **Exception management:** `CUSTOMS_HOLD`, `WEATHER_DELAY`, `PORT_CONGESTION`, `DAMAGED`, `MISROUTED`, `DOCUMENTATION_ISSUE` with `OPEN → INVESTIGATING → RESOLVED` workflow and resolution duration tracking
+- **Global Intelligence Dashboard:** database-backed KPIs, Chart.js analytics, needs-attention queue, and live port weather monitoring via Open-Meteo API
+- **In-app notifications & audit log:** `/notifications` inbox with unread counter & mark-as-read actions, plus immutable `/admin/audit-logs` filterable by actor, action, and entity
+- **Admin management console:** web CRUD for Carriers (`/admin/carriers`), Locations/Ports (`/admin/locations`), and Users (`/admin/users`)
+- **REST API:** JSON endpoints secured with Laravel Sanctum (`POST /api/login`, shipments, tracking, exceptions, carriers, locations)
+- **Search, filter, sorting & server-side pagination** across shipments, notifications, admin tables, and API endpoints
 
 ## Business rules
 
@@ -39,7 +39,7 @@ _Planned / in progress: web UI, Leaflet map, dashboard charts, external API inte
 
 **Delay rule** (`App\Services\DelayCalculator`):
 
-```
+```text
 delay = estimated arrival - expected arrival
 delay <= grace period                 -> on time
 delay <= DELAY_LOW_MAX_HOURS          -> LOW
@@ -47,17 +47,19 @@ delay <= DELAY_MEDIUM_MAX_HOURS       -> MEDIUM
 otherwise                             -> HIGH
 ```
 
-Defaults: LOW up to 6 h, MEDIUM up to 24 h, HIGH above 24 h. Delivered shipments are judged on the actual delivery time.
+Defaults: `LOW` up to 6 h, `MEDIUM` up to 24 h, `HIGH` above 24 h. Delivered shipments are judged on the actual delivery time.
 The reason and the values used are stored in `shipments.delay_reason`.
 
 ## Tech stack
 
-PHP 8.3, Laravel 12, MySQL 8, Eloquent ORM, Laravel Sanctum, PHPUnit.
-Planned: Blade, Tailwind CSS, Vanilla JS (Fetch API), Leaflet + OpenStreetMap, Chart.js.
+- **Backend:** PHP 8.3+, Laravel 12, Eloquent ORM, Laravel Sanctum, Laravel HTTP Client, PHPUnit
+- **Frontend:** Blade templates, Tailwind CSS v4 (Vite), Vanilla JavaScript (Fetch API), Leaflet, Chart.js
+- **Database:** MySQL 8+ (SQLite in-memory for automated PHPUnit tests)
+- **External API:** Open-Meteo forecast API for port weather conditions (operational context only, not delay prediction)
 
 ## Architecture
 
-```
+```text
 Routes + Middleware -> Controllers -> Service Layer -> Models (Eloquent) -> MySQL
 ```
 
@@ -65,25 +67,27 @@ Diagram: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 | Layer | Location | Responsibility |
 |---|---|---|
-| Controllers | `app/Http/Controllers/Api` | HTTP only: validate, authorize, call services, shape responses |
+| Controllers | `app/Http/Controllers/Api`, `app/Http/Controllers/Web` | HTTP only: validate, authorize, call services, shape responses/views |
 | Form Requests | `app/Http/Requests` | Input validation and request-level authorization |
-| Services | `app/Services` | Business rules and database transactions |
-| Policies / Gates | `app/Policies`, `AppServiceProvider` | Authorization rules |
-| Models / Enums | `app/Models`, `app/Enums` | Relationships and status transition map |
+| Services | `app/Services` | Business rules, external API integration, and database transactions |
+| Policies / Gates | `app/Policies`, `AppServiceProvider` | Server-side authorization rules |
+| Models / Enums | `app/Models`, `app/Enums` | Relationships and status transition state machines |
 
 ## Getting started
 
-Requirements: PHP 8.3+, Composer, MySQL 8+, Git.
+Requirements: PHP 8.3+, Composer, Node.js 18+ & npm, MySQL 8+, Git.
 
 ```bash
 git clone <repository-url> cargotrace
 cd cargotrace
 composer install
+npm install
+npm run build
 cp .env.example .env
 php artisan key:generate
 ```
 
-Create an empty MySQL database and set it in `.env`:
+Create an empty MySQL database and configure `.env`:
 
 ```env
 DB_CONNECTION=mysql
@@ -93,10 +97,16 @@ DB_DATABASE=cargotrace
 DB_USERNAME=root
 DB_PASSWORD=
 
-# Group-specific delay parameters
+# Configurable delay parameters
 DELAY_LOW_MAX_HOURS=6
 DELAY_MEDIUM_MAX_HOURS=24
 DELAY_GRACE_MINUTES=0
+
+# Optional demo quick-login cards & external weather API
+DEMO_LOGIN=true
+DEMO_PASSWORD=password
+WEATHER_API_URL=https://api.open-meteo.com/v1/forecast
+WEATHER_API_KEY=
 ```
 
 Run migrations and seed demo data, then start the server:
@@ -106,18 +116,37 @@ php artisan migrate --seed
 php artisan serve
 ```
 
+## Deployment (Docker / Railway / Render)
+
+The repository includes a production [Dockerfile](Dockerfile) (PHP 8.3 + Apache + built Vite assets) and [docker/entrypoint.sh](docker/entrypoint.sh), which automatically runs `php artisan migrate --force`, seeds demo accounts once on an empty database, caches config/routes/views, and listens on `${PORT:-8080}` (health check: `/up`).
+
+### Option A: Railway (recommended for Laravel + MySQL)
+
+1. Push this repository to GitHub.
+2. Create a new Railway project from the GitHub repo and add a **MySQL** database service.
+3. Set the web service environment variables:
+   - `APP_ENV=production`, `APP_DEBUG=false`, `APP_KEY` (generate locally with `php artisan key:generate --show`), `APP_URL=https://<your-app>.up.railway.app`
+   - `DB_CONNECTION=mysql`, `DB_HOST=${{MySQL.MYSQLHOST}}`, `DB_PORT=${{MySQL.MYSQLPORT}}`, `DB_DATABASE=${{MySQL.MYSQLDATABASE}}`, `DB_USERNAME=${{MySQL.MYSQLUSER}}`, `DB_PASSWORD=${{MySQL.MYSQLPASSWORD}}`
+   - `DELAY_LOW_MAX_HOURS=6`, `DELAY_MEDIUM_MAX_HOURS=24`, `DELAY_GRACE_MINUTES=0`, `DEMO_LOGIN=true`
+4. Deploy — Railway builds the `Dockerfile`, runs migrations + demo seed automatically, and exposes your public HTTPS URL.
+
+### Option B: Render / Any Docker host
+
+1. Deploy as a **Web Service** using the `Dockerfile` (health check path `/up`).
+2. Connect an external MySQL 8+ database (or managed MySQL) via `DB_*` environment variables and set `APP_KEY` + `APP_URL`.
+
 ### Demo accounts
 
 Password for all accounts: `password`
 
-| Role | Email |
-|---|---|
-| Administrator | admin@cargotrace.test |
-| Logistics Operator | operator@cargotrace.test |
-| Customer | customer1@cargotrace.test |
-| Customer | customer2@cargotrace.test |
+| Role | Email | Access |
+|---|---|---|
+| Administrator | `admin@cargotrace.test` | Full access including Admin console & Audit log |
+| Logistics Operator | `operator@cargotrace.test` | Create/update shipments, tracking events, exceptions |
+| Customer | `customer1@cargotrace.test` | Own shipments, timeline, map, notifications |
+| Customer | `customer2@cargotrace.test` | Own shipments, timeline, map, notifications |
 
-Demo data is synthetic. It is generated through the same services the API uses, so statuses, delays,
+Demo data is synthetic. It is generated through the same services the web app and API use, so statuses, delays,
 notifications and audit logs are consistent.
 
 ## REST API
@@ -150,7 +179,8 @@ List filters for `GET /api/shipments`: `search`, `status`, `carrier_id`, `origin
 Status codes: `200`/`201`/`204` success, `401` unauthenticated, `403` forbidden, `404` not found,
 `422` validation or invalid transition. Errors never expose stack traces.
 
-_TODO: add the Postman collection to `docs/`._
+Import the Postman collection from [docs/CargoTrace.postman_collection.json](docs/CargoTrace.postman_collection.json)
+to test all endpoints (logging in automatically saves the Bearer token to the `token` collection variable).
 
 ## Testing
 
@@ -158,22 +188,21 @@ _TODO: add the Postman collection to `docs/`._
 php artisan test
 ```
 
-Tests use an in-memory SQLite database. They cover authentication, shipment CRUD with validation and
-authorization, status transitions, tracking rules, delay rules and exception workflow.
+Tests run against an in-memory SQLite database (`phpunit.xml`, 124 tests / 561 assertions) and mock external HTTP requests with `Http::fake()`. They cover authentication, role-based web/API authorization, shipment CRUD & lifecycle transitions, append-only tracking rules, delay severity calculations, exception workflow, dashboard KPIs/charts, live map feeds, weather API fallback handling, notifications, and admin management pages.
 
 ## Security
 
-- Passwords hashed (bcrypt); Sanctum token authentication
+- Passwords hashed with bcrypt; Sanctum bearer token authentication for API and session auth for web
 - Authorization enforced on the server with Policies and Gates (not only hidden buttons)
-- Form Request validation; mass-assignment protection (`role`, `status` and delay fields are not fillable)
-- Eloquent query builder (SQL injection safe); CSRF and XSS protection for web pages
+- Form Request validation; mass-assignment protection (`role`, `status`, and delay fields are not fillable)
+- Eloquent query builder (SQL injection safe); CSRF and Blade XSS escaping for web pages
 - `.env` and API keys are never committed
 
 ## Documentation
 
 - [Database design: ERD and data dictionary](docs/ERD.md)
 - [Architecture and lifecycle diagrams](docs/ARCHITECTURE.md)
-- _TODO: Postman collection in `docs/`._
+- [Postman collection (v2.1)](docs/CargoTrace.postman_collection.json)
 
 ### Entity Relationship Diagram (overview)
 
@@ -194,12 +223,21 @@ Full column-level diagram: [docs/ERD.md](docs/ERD.md).
 
 ## Known limitations and future work
 
-- _TODO: fill in before submission._
+- **Synthetic data:** Shipments, ports, and tracking updates are seeded or entered by operators rather than connected to live carrier EDI or physical GPS IoT devices.
+- **Weather scope:** Open-Meteo weather data provides situational context per port and is not used as a predictive delay model.
+- **Notifications channel:** Alerts use Laravel's `database` channel (in-app inbox); outbound email/webhook notifications can be enabled later by adding `mail` to `App\Notifications\ShipmentAlert` with an SMTP configuration.
+- **Language:** Web interface defaults to English as required; optional multilingual (English/Indonesian) switching is planned as a final enhancement.
 
 ## Attribution
 
-- [Laravel](https://laravel.com) (MIT) and [Laravel Sanctum](https://laravel.com/docs/sanctum) (MIT)
-- _TODO: Leaflet, OpenStreetMap, Chart.js, Tailwind CSS and any external code used._
+- [Laravel](https://laravel.com) and [Laravel Sanctum](https://laravel.com/docs/sanctum) (MIT License)
+- [Tailwind CSS](https://tailwindcss.com) (MIT License)
+- [Leaflet](https://leafletjs.com) (BSD-2-Clause License)
+- Map tiles & data: [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL), [OpenSeaMap](https://www.openseamap.org) contributors, [OpenTopoMap](https://opentopomap.org) (CC-BY-SA), and Esri World Topo / Street / Imagery
+- [Chart.js](https://www.chartjs.org) (MIT License)
+- [Open-Meteo](https://open-meteo.com) Weather Forecast API (CC BY 4.0 for non-commercial use)
+- [Nunito](https://fonts.google.com/specimen/Nunito) web font via Google Fonts
+- Custom autumn mascot SVG illustrations (`resources/views/components/kawaii/`) created for this project
 
 ## License
 
