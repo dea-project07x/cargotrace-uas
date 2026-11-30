@@ -1,14 +1,6 @@
-.git
-.github
 .env
-.env.*
-!.env.example
+.git
 node_modules
 vendor
-public/build
-public/hot
-storage/logs/*.log
-tests
-.phpunit.cache
-.phpunit.result.cache
-*.zip
+bootstrap/cache/*.php
+storage/logs/*
