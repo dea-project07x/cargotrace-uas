@@ -155,6 +155,8 @@ body {
 }
 
 .leaflet-container { font-family: inherit; background: #efe6d4; }
+.leaflet-tile-pane { filter: saturate(1.12) contrast(1.03); }
+.leaflet-tile-container img { width: 256.5px !important; height: 256.5px !important; }
 .leaflet-popup-content-wrapper { border-radius: 14px; }
 .leaflet-control-layers, .leaflet-bar { border-radius: 12px !important; }
 

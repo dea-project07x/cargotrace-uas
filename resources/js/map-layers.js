@@ -25,27 +25,27 @@ export const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-mo
 
 const OSM = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const ESRI = 'Tiles &copy; Esri';
-const STORAGE_KEY = 'cargotrace.basemap.v3';
-const DEFAULT_BASE = 'Standard (OpenStreetMap)';
-const FALLBACK_BASE = 'Detailed (Esri Topo)';
+const STORAGE_KEY = 'cargotrace.basemap.v4';
+const DEFAULT_BASE = 'Detailed (Esri Topo)';
+const FALLBACK_BASE = 'Standard (OpenStreetMap)';
 
 /**
  * Base maps that work without an API key: colourful topo / streets / OpenStreetMap / terrain / satellite,
  * plus a sea-marks overlay, a layer switcher and a scale bar.
- * OpenStreetMap is the default; if it keeps failing to load, the map falls back to Esri Topo automatically.
+ * Esri World Topo is the default for richer terrain & ocean detail; if it fails to load, it falls back to OpenStreetMap.
  *
  * @param {L.Map} map
  * @param {{scalePosition?: string}} options
  */
 export function addBaseLayers(map, options = {}) {
     const base = {
-        'Standard (OpenStreetMap)': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: OSM,
-        }),
         'Detailed (Esri Topo)': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
             maxZoom: 19,
             attribution: `${ESRI} &mdash; Esri, DeLorme, NAVTEQ, TomTom, Intermap, iPC, USGS, FAO, NPS, NRCAN, GeoBase, and the GIS User Community`,
+        }),
+        'Standard (OpenStreetMap)': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: OSM,
         }),
         'Streets (Esri)': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
             maxZoom: 19,

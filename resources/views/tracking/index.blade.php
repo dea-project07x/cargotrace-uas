@@ -9,16 +9,13 @@
         $ghostButton = 'rounded-full border-2 border-slate-200 bg-white px-3 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100';
     @endphp
 
-    {{-- Desktop: the map fills the whole screen and the panels float on top. Mobile: everything stacks. --}}
+    {{-- Desktop: list | map | details side by side, so nothing ever covers the map. Mobile: everything stacks. --}}
     <div id="tracking-app" data-url="{{ route('tracking.data') }}"
-         class="flex flex-col lg:relative lg:block lg:h-[calc(100dvh-3.9rem)] lg:overflow-hidden">
-
-        <div id="tracking-map" role="region" aria-label="World map of all shipments"
-             class="relative z-0 h-[62dvh] w-full lg:absolute lg:inset-0 lg:h-full"></div>
+         class="flex flex-col lg:h-[calc(100dvh-3.9rem)] lg:flex-row lg:overflow-hidden">
 
         {{-- Shipment list (left) --}}
         <aside id="track-panel"
-               class="m-3 flex max-h-[32rem] flex-col overflow-hidden rounded-2xl border-2 border-slate-200 bg-white/95 shadow-xl backdrop-blur lg:absolute lg:bottom-3 lg:left-3 lg:top-3 lg:z-10 lg:m-0 lg:max-h-none lg:w-[22rem]">
+               class="order-2 m-3 flex max-h-[32rem] flex-col overflow-hidden rounded-2xl border-2 border-slate-200 bg-white lg:order-1 lg:m-0 lg:flex lg:max-h-none lg:w-[22rem] lg:shrink-0 lg:rounded-none lg:border-0 lg:border-r-2">
             <div class="space-y-2 border-b-2 border-slate-200 p-3">
                 <div class="flex items-center gap-2">
                     <x-kawaii.acorn class="kawaii-bob h-10 w-10 shrink-0" />
@@ -51,6 +48,8 @@
                     <p id="track-count" class="text-xs text-slate-500">Loading...</p>
                     <button id="track-world" type="button" class="{{ $ghostButton }}">World view</button>
                 </div>
+
+                <p class="text-xs text-slate-500">Tap a shipment or a marker to follow its journey, then tap any step to jump there.</p>
             </div>
 
             <ul id="track-list" class="min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto"></ul>
@@ -71,31 +70,34 @@
             </details>
         </aside>
 
-        {{-- Hint / shipment details (right) --}}
-        <div id="track-side" class="pointer-events-none mx-3 mb-6 space-y-3 lg:absolute lg:bottom-10 lg:right-3 lg:top-[8.5rem] lg:z-10 lg:m-0 lg:flex lg:w-[24rem] lg:flex-col">
-            <section id="track-hint" class="pointer-events-auto rounded-2xl border-2 border-dashed border-slate-300 bg-white/90 p-5 text-center shadow-lg backdrop-blur">
-                <x-kawaii.box class="kawaii-bob mx-auto h-20 w-20" />
-                <p class="mt-2 font-extrabold text-slate-800">Pick a parcel to follow its journey</p>
-                <p class="text-sm text-slate-500">Tap a shipment in the list or a marker on the map. Then tap any step to jump there.</p>
-            </section>
+        {{-- Map (middle): fills all the space between the two columns --}}
+        <div class="relative order-1 min-w-0 lg:order-2 lg:flex-1">
+            <div id="tracking-map" role="region" aria-label="World map of all shipments"
+                 class="relative z-0 h-[62dvh] w-full lg:absolute lg:inset-0 lg:h-full"></div>
 
-            <section id="track-detail" class="pop-in pointer-events-auto hidden min-h-0 rounded-2xl border-2 border-slate-200 bg-white/95 p-4 shadow-xl backdrop-blur lg:overflow-y-auto">
+            <button id="dock-toggle" type="button" aria-expanded="true"
+                    class="absolute left-3 top-3 z-10 hidden rounded-full border-2 border-slate-200 bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-700 shadow-md hover:bg-slate-100 lg:inline-flex">Hide list</button>
+        </div>
+
+        {{-- Shipment details (right): only shown while a shipment is selected --}}
+        <div id="track-side" class="order-3 mx-3 mb-6 hidden lg:order-3 lg:mx-0 lg:mb-0 lg:w-[24rem] lg:shrink-0 lg:overflow-y-auto lg:border-l-2 lg:border-slate-200 lg:bg-white lg:p-4">
+            <section id="track-detail" class="pop-in hidden rounded-2xl border-2 border-slate-200 bg-white p-4 lg:rounded-none lg:border-0 lg:p-0">
                 <div class="mb-3 flex flex-wrap items-center gap-2">
                     <a id="d-number" href="#" class="text-lg font-extrabold text-sky-700 hover:underline"></a>
                     <span id="d-badges" class="flex items-center gap-2"></span>
                     <button id="track-close" type="button" aria-label="Close details"
-                            class="ms-auto rounded-full border-2 border-slate-200 px-2.5 text-lg leading-7 font-bold text-slate-600 hover:bg-slate-100">&times;</button>
+                            class="ms-auto rounded-full border-2 border-slate-200 px-2.5 text-lg font-bold leading-7 text-slate-600 hover:bg-slate-100">&times;</button>
                 </div>
 
                 <p id="d-delay" class="mb-3 hidden rounded-xl border-2 border-orange-200 bg-orange-50 px-3 py-2 text-sm text-orange-900"></p>
 
-                <dl class="grid gap-x-4 gap-y-3 text-sm sm:grid-cols-2">
-                    <div class="sm:col-span-2"><dt class="text-slate-500">Route</dt><dd id="d-route" class="font-bold"></dd></div>
+                <dl class="grid gap-x-4 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-1">
+                    <div><dt class="text-slate-500">Route</dt><dd id="d-route" class="font-bold"></dd></div>
                     <div><dt class="text-slate-500">Carrier</dt><dd id="d-carrier" class="font-bold"></dd></div>
                     <div id="d-customer-row"><dt class="text-slate-500">Customer</dt><dd id="d-customer" class="font-bold"></dd></div>
                     <div><dt class="text-slate-500">Cargo</dt><dd id="d-cargo" class="font-bold"></dd></div>
                     <div><dt class="text-slate-500">Last position</dt><dd id="d-last" class="font-bold"></dd></div>
-                    <div class="sm:col-span-2"><dt class="text-slate-500">ETA</dt><dd id="d-eta" class="font-bold"></dd></div>
+                    <div><dt class="text-slate-500">ETA</dt><dd id="d-eta" class="font-bold"></dd></div>
                 </dl>
 
                 <a id="d-link" href="#" class="mt-3 inline-block text-sm font-bold text-sky-700 hover:underline">Open full details &rarr;</a>

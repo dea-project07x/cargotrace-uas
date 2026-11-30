@@ -61,7 +61,6 @@ function init(app) {
     const countEl = $('track-count');
     const updatedEl = $('track-updated');
     const errorEl = $('track-error');
-    const hintEl = $('track-hint');
     const detailEl = $('track-detail');
     const stepsEl = $('d-steps');
     const replayWrap = $('replay');
@@ -107,16 +106,8 @@ function init(app) {
     const selected = () => shipments.find((s) => s.id === selectedId) ?? null;
     const fly = (latlng, zoom = 6) => map.flyTo(latlng, Math.max(map.getZoom(), zoom), { animate: !reduceMotion, duration: 1.2 });
 
-    // Keep the route clear of the floating panels on large screens.
-    const fitOptions = () => {
-        if (!window.matchMedia('(min-width: 1024px)').matches) return { padding: [30, 30], maxZoom: 8 };
-
-        return {
-            paddingTopLeft: [panelEl.offsetWidth + 40, 40],
-            paddingBottomRight: [sideEl.offsetWidth + 40, 40],
-            maxZoom: 8,
-        };
-    };
+    // The list and the details are columns next to the map, so the whole map area is usable.
+    const fitOptions = () => ({ padding: [40, 40], maxZoom: 8 });
 
     // ---------------------------------------------------------------- filtering
     function matches(s) {
@@ -213,8 +204,16 @@ function init(app) {
             return;
         }
 
+        openSide();
         drawRoute(s, fit);
         showDetail(s);
+    }
+
+    function openSide() {
+        if (sideEl.classList.contains('hidden')) {
+            sideEl.classList.remove('hidden');
+            map.invalidateSize({ pan: false });
+        }
     }
 
     function clearSelection() {
@@ -223,7 +222,8 @@ function init(app) {
         routeLayer.clearLayers();
         replayMarker = null;
         detailEl.classList.add('hidden');
-        hintEl.classList.remove('hidden');
+        sideEl.classList.add('hidden');
+        map.invalidateSize({ pan: false });
         render();
     }
 
@@ -274,7 +274,6 @@ function init(app) {
     }
 
     function showDetail(s) {
-        hintEl.classList.add('hidden');
         detailEl.classList.remove('hidden');
 
         const number = $('d-number');
@@ -476,6 +475,20 @@ function init(app) {
         clearSelection();
         showWorld(!reduceMotion);
     });
+
+    const dockToggle = $('dock-toggle');
+    dockToggle.addEventListener('click', () => {
+        const hide = !panelEl.classList.contains('lg:hidden');
+        panelEl.classList.toggle('lg:hidden', hide);
+        panelEl.classList.toggle('lg:flex', !hide);
+        dockToggle.textContent = hide ? 'Show list' : 'Hide list';
+        dockToggle.setAttribute('aria-expanded', hide ? 'false' : 'true');
+        map.invalidateSize({ pan: false });
+    });
+
+    if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(() => map.invalidateSize({ pan: false })).observe(mapEl);
+    }
 
     load();
     setInterval(() => load({ reselect: true }), REFRESH_MS);
