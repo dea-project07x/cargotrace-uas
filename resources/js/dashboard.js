@@ -353,10 +353,23 @@ function init(root) {
         updateWeatherUi();
     }
 
-    $('weather-refresh').addEventListener('click', () => {
+    const weatherRefreshBtn = $('weather-refresh');
+    const weatherRefreshLabel = weatherRefreshBtn.textContent;
+
+    weatherRefreshBtn.addEventListener('click', async () => {
+        weatherRefreshBtn.disabled = true;
+        weatherRefreshBtn.classList.add('opacity-60', 'cursor-wait');
+        weatherRefreshBtn.textContent = 'Refreshing...';
         weatherState = { ...weatherState, loading: true };
         updateWeatherUi();
-        loadWeather();
+
+        try {
+            await loadWeather();
+        } finally {
+            weatherRefreshBtn.disabled = false;
+            weatherRefreshBtn.classList.remove('opacity-60', 'cursor-wait');
+            weatherRefreshBtn.textContent = weatherRefreshLabel;
+        }
     });
 
     setTab('status');

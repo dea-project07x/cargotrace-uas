@@ -467,7 +467,22 @@ function init(app) {
 
     searchEl.addEventListener('input', render);
     statusEl.addEventListener('change', render);
-    $('track-refresh').addEventListener('click', () => load({ reselect: true }));
+    const trackRefreshBtn = $('track-refresh');
+    const trackRefreshLabel = trackRefreshBtn.textContent;
+
+    trackRefreshBtn.addEventListener('click', async () => {
+        trackRefreshBtn.disabled = true;
+        trackRefreshBtn.classList.add('opacity-60', 'cursor-wait');
+        trackRefreshBtn.textContent = 'Refreshing...';
+
+        try {
+            await load({ reselect: true });
+        } finally {
+            trackRefreshBtn.disabled = false;
+            trackRefreshBtn.classList.remove('opacity-60', 'cursor-wait');
+            trackRefreshBtn.textContent = trackRefreshLabel;
+        }
+    });
     $('track-world').addEventListener('click', () => {
         showWorld(!reduceMotion);
     });
