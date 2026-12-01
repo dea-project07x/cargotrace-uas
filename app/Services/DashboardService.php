@@ -115,7 +115,7 @@ class DashboardService
         // Shipments by carrier (on time vs delayed)
         $carrierRows = $this->shipments($user)
             ->where('status', '!=', 'CANCELLED')
-            ->selectRaw('carrier_id, COUNT(*) as total, SUM(CASE WHEN is_delayed = 1 THEN 1 ELSE 0 END) as delayed')
+            ->selectRaw('carrier_id, COUNT(*) as total, SUM(CASE WHEN is_delayed = 1 THEN 1 ELSE 0 END) as delayed_count')
             ->groupBy('carrier_id')
             ->orderByDesc('total')
             ->limit(8)
@@ -123,8 +123,8 @@ class DashboardService
         $carrierNames = Carrier::query()->whereIn('id', $carrierRows->pluck('carrier_id'))->pluck('name', 'id');
         $carriers = $carrierRows->map(fn ($row) => [
             'label' => $carrierNames[$row->carrier_id] ?? 'Carrier #'.$row->carrier_id,
-            'on_time' => (int) $row->total - (int) $row->delayed,
-            'delayed' => (int) $row->delayed,
+            'on_time' => (int) $row->total - (int) $row->delayed_count,
+            'delayed' => (int) $row->delayed_count,
         ])->values()->all();
 
         // Expected arrivals: 7 days back, 14 days ahead
