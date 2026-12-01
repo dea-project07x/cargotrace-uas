@@ -24,6 +24,7 @@ erDiagram
         string email UK
         string password
         string role "admin, operator, customer"
+        string locale "en, id"
     }
     CARRIERS {
         bigint id PK

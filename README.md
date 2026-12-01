@@ -3,7 +3,7 @@
 Global shipment visibility and tracking platform built with Laravel and MySQL.
 Final project (UAS) for Web Programming 2.
 
-> **Live demo:** _Pending deployment — add public URL after deploying_
+> **Live demo:** https://cargotrace-uas-production-e36cd9c9.up.railway.app
 > **Demo accounts:** see [Demo accounts](#demo-accounts)
 
 ## Problem
@@ -25,12 +25,13 @@ exceptions such as customs holds, and visualizes operational KPIs and live port 
 - **Append-only tracking timeline:** chronological travel history, current coordinates, and event-to-map focus
 - **Interactive Leaflet maps:** fullscreen Live Tracking map and per-shipment route map with OpenStreetMap, Esri Topo/Streets/Satellite, OpenTopoMap, and OpenSeaMap layers
 - **ETA & deterministic delay detection:** configurable severity thresholds (`LOW`, `MEDIUM`, `HIGH`) with stored delay reasoning
-- **Exception management:** `CUSTOMS_HOLD`, `WEATHER_DELAY`, `PORT_CONGESTION`, `DAMAGED`, `MISROUTED`, `DOCUMENTATION_ISSUE` with `OPEN → INVESTIGATING → RESOLVED` workflow and resolution duration tracking
+- **Exception management:** `CUSTOMS_HOLD`, `WEATHER_DELAY`, `PORT_CONGESTION`, `DAMAGED`, `MISROUTED`, `DOCUMENTATION_ISSUE` with `OPEN → INVESTIGATING → RESOLVED` workflow, resolution duration tracking, and a centralized **Exceptions Center** (`/exceptions`) with KPI summary, filters, and inline resolution
 - **Global Intelligence Dashboard:** database-backed KPIs, Chart.js analytics, needs-attention queue, and live port weather monitoring via Open-Meteo API
 - **In-app notifications & audit log:** `/notifications` inbox with unread counter & mark-as-read actions, plus immutable `/admin/audit-logs` filterable by actor, action, and entity
-- **Admin management console:** web CRUD for Carriers (`/admin/carriers`), Locations/Ports (`/admin/locations`), and Users (`/admin/users`)
+- **Admin Master Data console:** centralized **Master Data** hub (`/admin/master-data`) and web CRUD (with search, status/role filters, and in-use/self-protection delete guards) for Carriers (`/admin/carriers`), Locations/Ports (`/admin/locations`), and Users (`/admin/users`)
+- **Bilingual UI (`EN` / `ID`):** instant English & Indonesian language switcher (`POST /locale`) persisted per user and session
 - **REST API:** JSON endpoints secured with Laravel Sanctum (`POST /api/login`, shipments, tracking, exceptions, carriers, locations)
-- **Search, filter, sorting & server-side pagination** across shipments, notifications, admin tables, and API endpoints
+- **Search, filter, sorting & server-side pagination** across shipments, exceptions, notifications, admin tables, and API endpoints
 
 ## Business rules
 
@@ -59,11 +60,18 @@ The reason and the values used are stored in `shipments.delay_reason`.
 
 ## Architecture
 
-```text
-Routes + Middleware -> Controllers -> Service Layer -> Models (Eloquent) -> MySQL
+```mermaid
+flowchart LR
+    Client["Browser / Postman"] --> Routes["Routes + Middleware<br/>(auth:sanctum, SetLocale, throttle)"]
+    Routes --> Controllers["Controllers<br/>(HTTP only)"]
+    Controllers --> Requests["Form Requests<br/>(validation + authorize)"]
+    Controllers --> Policies["Policies / Gates<br/>(authorization)"]
+    Controllers --> Services["Service Layer<br/>Shipment, Tracking, Eta, Exception, Audit, Weather"]
+    Services --> Models["Eloquent Models"]
+    Models --> DB[("MySQL 8+")]
 ```
 
-Diagram: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Full diagrams (Architecture, Shipment & Exception state machines): [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Database ERD: [docs/ERD.md](docs/ERD.md).
 
 | Layer | Location | Responsibility |
 |---|---|---|
@@ -188,7 +196,7 @@ to test all endpoints (logging in automatically saves the Bearer token to the `t
 php artisan test
 ```
 
-Tests run against an in-memory SQLite database (`phpunit.xml`, 124 tests / 561 assertions) and mock external HTTP requests with `Http::fake()`. They cover authentication, role-based web/API authorization, shipment CRUD & lifecycle transitions, append-only tracking rules, delay severity calculations, exception workflow, dashboard KPIs/charts, live map feeds, weather API fallback handling, notifications, and admin management pages.
+Tests run against an in-memory SQLite database (`phpunit.xml`, 160 tests / 788 assertions) and mock external HTTP requests with `Http::fake()`. They cover authentication, role-based web/API authorization, shipment CRUD & lifecycle transitions, append-only tracking rules, delay severity calculations, exception workflow & `/exceptions` center, dashboard KPIs/charts, live map feeds, weather API fallback handling, notifications, EN/ID localization, and admin master data management.
 
 ## Security
 
