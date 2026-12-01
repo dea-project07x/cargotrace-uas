@@ -1,12 +1,14 @@
 <?php
 
-use App\Http\Controllers\Web\Admin\AuditLogController as AdminAuditLogController;
+use App\Http\Controllers\Web\Admin\AuditLogController;
 use App\Http\Controllers\Web\Admin\CarrierController as AdminCarrierController;
 use App\Http\Controllers\Web\Admin\LocationController as AdminLocationController;
+use App\Http\Controllers\Web\Admin\MasterDataController as AdminMasterDataController;
 use App\Http\Controllers\Web\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Web\Auth\LoginController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\ExceptionController;
+use App\Http\Controllers\Web\LocaleController;
 use App\Http\Controllers\Web\NotificationController;
 use App\Http\Controllers\Web\ShipmentController;
 use App\Http\Controllers\Web\ShipmentExceptionController;
@@ -16,6 +18,7 @@ use Illuminate\Support\Facades\Route;
 
 // The live world map is the home page.
 Route::redirect('/', '/tracking');
+Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
@@ -40,6 +43,7 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/shipments/{shipment}/tracking', [ShipmentTrackingController::class, 'store'])->name('shipments.tracking.store');
     Route::post('/shipments/{shipment}/exceptions', [ShipmentExceptionController::class, 'store'])->name('shipments.exceptions.store');
+    Route::get('/exceptions', [ExceptionController::class, 'index'])->name('exceptions.index');
     Route::patch('/exceptions/{exception}', [ExceptionController::class, 'update'])->name('exceptions.update');
 
     Route::get('/tracking', [TrackingMapController::class, 'index'])->name('tracking.index');
@@ -49,27 +53,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::patch('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
 
+    // Admin area (each controller guards itself with a Gate via "can:" middleware)
     Route::prefix('admin')->name('admin.')->group(function () {
-        Route::redirect('/', '/admin/carriers')->name('index');
-
-        Route::get('/carriers', [AdminCarrierController::class, 'index'])->name('carriers.index');
-        Route::post('/carriers', [AdminCarrierController::class, 'store'])->name('carriers.store');
-        Route::get('/carriers/{carrier}/edit', [AdminCarrierController::class, 'edit'])->name('carriers.edit');
-        Route::put('/carriers/{carrier}', [AdminCarrierController::class, 'update'])->name('carriers.update');
-        Route::delete('/carriers/{carrier}', [AdminCarrierController::class, 'destroy'])->name('carriers.destroy');
-
-        Route::get('/locations', [AdminLocationController::class, 'index'])->name('locations.index');
-        Route::post('/locations', [AdminLocationController::class, 'store'])->name('locations.store');
-        Route::get('/locations/{location}/edit', [AdminLocationController::class, 'edit'])->name('locations.edit');
-        Route::put('/locations/{location}', [AdminLocationController::class, 'update'])->name('locations.update');
-        Route::delete('/locations/{location}', [AdminLocationController::class, 'destroy'])->name('locations.destroy');
-
-        Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
-        Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');
-        Route::get('/users/{user}/edit', [AdminUserController::class, 'edit'])->name('users.edit');
-        Route::put('/users/{user}', [AdminUserController::class, 'update'])->name('users.update');
-        Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
-
-        Route::get('/audit-logs', [AdminAuditLogController::class, 'index'])->name('audit-logs.index');
+        Route::get('master-data', [AdminMasterDataController::class, 'index'])->name('master-data.index');
+        Route::resource('carriers', AdminCarrierController::class)->except(['show']);
+        Route::resource('locations', AdminLocationController::class)->except(['show']);
+        Route::resource('users', AdminUserController::class)->except(['show']); 
+        Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
     });
 });

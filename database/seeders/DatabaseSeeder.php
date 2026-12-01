@@ -120,25 +120,13 @@ class DatabaseSeeder extends Seeder
             [80, $T, $sin, 'Departed Singapore', 0],
         ]);
 
-        // 4. In transit, delayed +12h => MEDIUM, with a resolved port-congestion exception
+        // 4. In transit, delayed +12h => MEDIUM (with an exception that has already been resolved)
         $s4 = $spawn($c2, $carrier['pbl'], $jkt, $rtm, 'Machinery parts', 15000, 400, 380, -48, [
             [395, $B, $jkt, 'Booking confirmed', null],
             [380, $P, $jkt, 'Picked up', null],
             [370, $T, $pkg, 'Departed Port Klang', null],
             [30, null, null, 'Port congestion reported ahead, ETA revised', 12],
         ]);
-        $ex4 = $exceptions->open($s4, [
-            'type' => 'PORT_CONGESTION',
-            'severity' => 'MEDIUM',
-            'description' => 'Berth queue delay at transshipment hub.',
-            'location_id' => $pkg->id,
-        ], $operator);
-        $exceptions->changeStatus($ex4, ExceptionStatus::Investigating, 'Coordinating priority berth slot.', $operator);
-        $exceptions->changeStatus($ex4, ExceptionStatus::Resolved, 'Vessel berthed and departed on revised schedule.', $operator);
-        $ex4->forceFill([
-            'detected_at' => now()->subHours(28),
-            'resolved_at' => now()->subHours(22),
-        ])->save();
 
         // 5. In transit, delayed +30h => HIGH, with an open customs-hold exception
         $s5 = $spawn($c1, $carrier['eaf'], $sub, $rtm, 'Furniture', 9000, 500, 480, -10, [
@@ -153,6 +141,16 @@ class DatabaseSeeder extends Seeder
             'description' => 'Documents under inspection by customs.',
             'location_id' => $rtm->id,
         ], $operator);
+
+        // A resolved exception, so the "average resolution" KPI has data (detected 26 h ago)
+        $resolved = $exceptions->open($s4, [
+            'type' => 'PORT_CONGESTION',
+            'severity' => 'MEDIUM',
+            'description' => 'Berth queue at the transshipment port.',
+            'location_id' => $pkg->id,
+        ], $operator);
+        $resolved->forceFill(['detected_at' => now()->subHours(26)])->save();
+        $exceptions->changeStatus($resolved, ExceptionStatus::Resolved, 'Berth slot confirmed; the vessel is moving again.', $operator);
 
         // 6. Created only
         $spawn($c2, $carrier['nsc'], $jkt, $sin, 'Spare parts', 1200, 5, -48, -500, []);

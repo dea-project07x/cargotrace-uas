@@ -8,43 +8,47 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
+/** In-app notifications (delay alerts, exceptions). A user can only ever see and touch their own. */
 class NotificationController extends Controller
 {
     public function index(Request $request): View
     {
         $user = $request->user();
-        $filter = $request->query('filter') === 'unread' ? 'unread' : 'all';
+        $notifications = $user->notifications()->paginate(15);
 
-        $notifications = $user->notifications()
-            ->when($filter === 'unread', fn ($q) => $q->whereNull('read_at'))
-            ->latest()
-            ->paginate(20)
-            ->withQueryString();
+        // Only offer "Open shipment" for shipments that still exist and that this user may view.
+        $ids = $notifications->getCollection()
+            ->map(fn ($n) => $n->data['shipment_id'] ?? null)
+            ->filter()->unique()->values();
 
         return view('notifications.index', [
             'notifications' => $notifications,
-            'filter' => $filter,
-            'unreadCount' => $user->unreadNotifications()->count(),
+            'openable' => Shipment::query()->visibleTo($user)->whereIn('id', $ids)->pluck('id')->all(),
+            'unread' => $user->unreadNotifications()->count(),
         ]);
     }
 
+    /** Marks one notification as read, then opens its shipment (unless "stay" is set). */
     public function read(Request $request, string $notification): RedirectResponse
     {
-        $item = $request->user()->notifications()->findOrFail($notification);
+        $user = $request->user();
+        $item = $user->notifications()->whereKey($notification)->firstOrFail();
         $item->markAsRead();
 
         $shipmentId = $item->data['shipment_id'] ?? null;
-        if ($request->boolean('open') && $shipmentId && Shipment::query()->whereKey($shipmentId)->exists()) {
+
+        if (! $request->boolean('stay') && $shipmentId
+            && Shipment::query()->visibleTo($user)->whereKey($shipmentId)->exists()) {
             return redirect()->route('shipments.show', $shipmentId);
         }
 
-        return back()->with('status', 'Notification marked as read.');
+        return back();
     }
 
     public function readAll(Request $request): RedirectResponse
     {
         $request->user()->unreadNotifications()->update(['read_at' => now()]);
 
-        return back()->with('status', 'All notifications marked as read.');
+        return back()->with('status', 'All notifications were marked as read.');
     }
 }

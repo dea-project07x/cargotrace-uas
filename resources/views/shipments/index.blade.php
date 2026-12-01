@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Shipments')
+@section('title', __('Shipments'))
 
 @section('content')
     @php
@@ -14,31 +14,31 @@
         <div class="flex items-center gap-3">
             <x-kawaii.pumpkin class="kawaii-bob h-14 w-14" />
             <div>
-                <h1 class="text-2xl font-extrabold text-slate-900">Shipments</h1>
+                <h1 class="text-2xl font-extrabold text-slate-900">{{ __('Shipments') }}</h1>
                 <p class="text-sm text-slate-500">
                     {{ $shipments->total() }} {{ \Illuminate\Support\Str::plural('shipment', $shipments->total()) }}
-                    @if ($isCustomer) belonging to your account @endif
+                    @if ($isCustomer) {{ __('belonging to your account') }} @endif
                 </p>
             </div>
         </div>
 
         @can('create', \App\Models\Shipment::class)
-            <a href="{{ route('shipments.create') }}" class="hover-lift rounded-full bg-sky-600 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-sky-700">New shipment</a>
+            <a href="{{ route('shipments.create') }}" class="hover-lift rounded-full bg-sky-600 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-sky-700">{{ __('New shipment') }}</a>
         @endcan
     </div>
 
     <form method="GET" action="{{ route('shipments.index') }}"
           class="mb-6 grid gap-3 rounded-2xl border-2 border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="lg:col-span-2">
-            <label for="search" class="{{ $labelClass }}">Search</label>
+            <label for="search" class="{{ $labelClass }}">{{ __('Search') }}</label>
             <input id="search" type="text" name="search" value="{{ $filters['search'] ?? '' }}"
-                   placeholder="Shipment number" class="{{ $inputClass }}">
+                   placeholder="{{ __('Shipment number') }}" class="{{ $inputClass }}">
         </div>
 
         <div>
-            <label for="status" class="{{ $labelClass }}">Status</label>
+            <label for="status" class="{{ $labelClass }}">{{ __('Status') }}</label>
             <select id="status" name="status" class="{{ $inputClass }}">
-                <option value="">All</option>
+                <option value="">{{ __('All') }}</option>
                 @foreach ($statuses as $status)
                     <option value="{{ $status->value }}" @selected(($filters['status'] ?? '') === $status->value)>
                         {{ ucwords(strtolower(str_replace('_', ' ', $status->value))) }}
@@ -48,18 +48,18 @@
         </div>
 
         <div>
-            <label for="delayed" class="{{ $labelClass }}">Delay</label>
+            <label for="delayed" class="{{ $labelClass }}">{{ __('Delay') }}</label>
             <select id="delayed" name="delayed" class="{{ $inputClass }}">
-                <option value="">Any</option>
-                <option value="1" @selected((string) ($filters['delayed'] ?? '') === '1')>Delayed only</option>
-                <option value="0" @selected((string) ($filters['delayed'] ?? '') === '0')>On time only</option>
+                <option value="">{{ __('Any') }}</option>
+                <option value="1" @selected((string) ($filters['delayed'] ?? '') === '1')>{{ __('Delayed only') }}</option>
+                <option value="0" @selected((string) ($filters['delayed'] ?? '') === '0')>{{ __('On time only') }}</option>
             </select>
         </div>
 
         <div>
-            <label for="carrier_id" class="{{ $labelClass }}">Carrier</label>
+            <label for="carrier_id" class="{{ $labelClass }}">{{ __('Carrier') }}</label>
             <select id="carrier_id" name="carrier_id" class="{{ $inputClass }}">
-                <option value="">All carriers</option>
+                <option value="">{{ __('All carriers') }}</option>
                 @foreach ($carriers as $carrier)
                     <option value="{{ $carrier->id }}" @selected((string) ($filters['carrier_id'] ?? '') === (string) $carrier->id)>{{ $carrier->name }}</option>
                 @endforeach
@@ -67,9 +67,9 @@
         </div>
 
         <div>
-            <label for="origin_id" class="{{ $labelClass }}">Origin</label>
+            <label for="origin_id" class="{{ $labelClass }}">{{ __('Origin') }}</label>
             <select id="origin_id" name="origin_id" class="{{ $inputClass }}">
-                <option value="">Any origin</option>
+                <option value="">{{ __('Any origin') }}</option>
                 @foreach ($locations as $location)
                     <option value="{{ $location->id }}" @selected((string) ($filters['origin_id'] ?? '') === (string) $location->id)>{{ $location->city }}</option>
                 @endforeach
@@ -77,9 +77,9 @@
         </div>
 
         <div>
-            <label for="destination_id" class="{{ $labelClass }}">Destination</label>
+            <label for="destination_id" class="{{ $labelClass }}">{{ __('Destination') }}</label>
             <select id="destination_id" name="destination_id" class="{{ $inputClass }}">
-                <option value="">Any destination</option>
+                <option value="">{{ __('Any destination') }}</option>
                 @foreach ($locations as $location)
                     <option value="{{ $location->id }}" @selected((string) ($filters['destination_id'] ?? '') === (string) $location->id)>{{ $location->city }}</option>
                 @endforeach

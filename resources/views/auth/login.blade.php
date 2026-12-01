@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#bd5220">
-    <title>Sign in | CargoTrace</title>
+    <title>{{ __('Sign in') }} | CargoTrace</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -49,14 +49,30 @@
 
         {{-- Form --}}
         <section class="pop-in">
+            <div class="mb-3 flex justify-end">
+                <div class="flex items-center rounded-full border-2 border-slate-200 bg-white/90 p-0.5 text-xs font-extrabold shadow-sm" role="group" aria-label="Language">
+                    @foreach (config('app.supported_locales', ['en' => 'English', 'id' => 'Bahasa Indonesia']) as $code => $label)
+                        <form method="POST" action="{{ route('locale.update') }}">
+                            @csrf
+                            <input type="hidden" name="locale" value="{{ $code }}">
+                            <button type="submit"
+                                    title="{{ $label }}"
+                                    class="rounded-full px-2.5 py-1 uppercase transition {{ app()->getLocale() === $code ? 'bg-sky-600 text-white' : 'text-slate-600 hover:text-slate-900' }}">
+                                {{ $code }}
+                            </button>
+                        </form>
+                    @endforeach
+                </div>
+            </div>
+
             <form id="login-form" method="POST" action="{{ route('login') }}"
                   class="space-y-4 rounded-3xl border-2 border-slate-200 bg-white/90 p-6 shadow-xl shadow-sky-900/5 backdrop-blur">
                 @csrf
 
-                <h2 class="text-xl font-extrabold text-slate-900">Sign in</h2>
+                <h2 class="text-xl font-extrabold text-slate-900">{{ __('Sign in') }}</h2>
 
                 <div>
-                    <label for="email" class="mb-1 block text-sm font-bold text-slate-700">Email</label>
+                    <label for="email" class="mb-1 block text-sm font-bold text-slate-700">{{ __('Email') }}</label>
                     <input id="email" type="email" name="email" value="{{ old('email') }}" required autocomplete="off"
                            class="block w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-200">
                     @error('email')
@@ -65,7 +81,7 @@
                 </div>
 
                 <div>
-                    <label for="password" class="mb-1 block text-sm font-bold text-slate-700">Password</label>
+                    <label for="password" class="mb-1 block text-sm font-bold text-slate-700">{{ __('Password') }}</label>
                     <input id="password" type="password" name="password" required autocomplete="new-password"
                            class="block w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-200">
                     @error('password')
@@ -75,11 +91,11 @@
 
                 <label class="flex items-center gap-2 text-sm text-slate-600">
                     <input type="checkbox" name="remember" value="1" class="rounded border-slate-300 accent-sky-600">
-                    Remember me
+                    {{ __('Remember me') }}
                 </label>
 
                 <button id="login-submit" type="submit" class="hover-lift w-full rounded-full bg-sky-600 px-4 py-2.5 text-sm font-extrabold text-white hover:bg-sky-700">
-                    Sign in
+                    {{ __('Sign in') }}
                 </button>
             </form>
 

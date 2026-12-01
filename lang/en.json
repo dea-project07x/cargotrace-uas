@@ -1,0 +1,23 @@
+{
+    "Dashboard": "Dashboard",
+    "Live map": "Live map",
+    "Shipments": "Shipments",
+    "Exceptions": "Exceptions",
+    "Admin": "Admin",
+    "Master data": "Master data",
+    "Carriers": "Carriers",
+    "Ports": "Ports",
+    "Users": "Users",
+    "Audit log": "Audit log",
+    "Sign out": "Sign out",
+    "Language updated.": "Language updated.",
+    "Open": "Open",
+    "Investigating": "Investigating",
+    "Resolved": "Resolved",
+    "High severity active": "High severity active",
+    "Apply filters": "Apply filters",
+    "Reset": "Reset",
+    "Start investigating": "Start investigating",
+    "Resolve": "Resolve",
+    "No exceptions match your filters.": "No exceptions match your filters."
+}

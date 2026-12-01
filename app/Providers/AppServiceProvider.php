@@ -15,10 +15,12 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Carriers & locations: admin manages, staff may read. Customers have no access.
+        // Carriers & locations: admin manages, staff may read (API). Customers have no access.
         Gate::define('manage-reference-data', fn (User $user) => $user->isAdmin());
         Gate::define('view-reference-data', fn (User $user) => $user->isStaff());
-        Gate::define('view-audit-logs', fn (User $user) => $user->isAdmin());
+
+        // Admin area
         Gate::define('manage-users', fn (User $user) => $user->isAdmin());
+        Gate::define('view-audit-log', fn (User $user) => $user->isAdmin());
     }
 }

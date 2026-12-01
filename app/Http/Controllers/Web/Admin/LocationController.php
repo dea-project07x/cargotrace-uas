@@ -5,116 +5,93 @@ namespace App\Http\Controllers\Web\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Location;
 use App\Models\Shipment;
-use App\Models\TrackingEvent;
 use App\Services\AuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
+use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
-class LocationController extends Controller
+class LocationController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return ['can:manage-reference-data'];
+    }
+
     public function index(Request $request): View
     {
-        Gate::authorize('manage-reference-data');
-
-        $search = trim((string) $request->query('search', ''));
+        $filters = $request->validate(['search' => ['nullable', 'string', 'max:100']]);
 
         $locations = Location::query()
-            ->when($search !== '', function ($q) use ($search) {
+            ->when($filters['search'] ?? null, function ($q, $search) {
                 $like = '%'.addcslashes($search, '%_\\').'%';
-                $q->where(fn ($sub) => $sub
-                    ->where('name', 'like', $like)
-                    ->orWhere('code', 'like', $like)
-                    ->orWhere('city', 'like', $like)
-                    ->orWhere('country_code', 'like', $like));
+                $q->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('code', 'like', $like)->orWhere('city', 'like', $like));
             })
             ->orderBy('name')
             ->paginate(20)
             ->withQueryString();
 
-        return view('admin.locations.index', [
-            'locations' => $locations,
-            'search' => $search,
-        ]);
+        return view('admin.locations.index', ['locations' => $locations, 'filters' => $filters]);
+    }
+
+    public function create(): View
+    {
+        return view('admin.locations.form', ['location' => null]);
     }
 
     public function store(Request $request, AuditService $audit): RedirectResponse
     {
-        Gate::authorize('manage-reference-data');
-
-        $data = $this->validated($request);
+        $data = $this->validated($request, null);
         $location = Location::create($data);
 
-        $audit->log($request->user(), 'location.created', $location, null, [
-            'name' => $location->name,
-            'code' => $location->code,
-            'city' => $location->city,
-            'country_code' => $location->country_code,
-        ]);
+        $audit->log($request->user(), 'location.created', $location, null, $data);
 
-        return redirect()
-            ->route('admin.locations.index')
-            ->with('status', "Location {$location->name} ({$location->code}) was created.");
+        return redirect()->route('admin.locations.index')->with('status', "Port {$location->name} was created.");
     }
 
     public function edit(Location $location): View
     {
-        Gate::authorize('manage-reference-data');
-
-        return view('admin.locations.edit', ['location' => $location]);
+        return view('admin.locations.form', ['location' => $location]);
     }
 
     public function update(Request $request, Location $location, AuditService $audit): RedirectResponse
     {
-        Gate::authorize('manage-reference-data');
-
         $data = $this->validated($request, $location);
-        $old = $location->only(['name', 'code', 'city', 'country_code', 'latitude', 'longitude']);
+        $old = $location->only(array_keys($data));
 
         $location->update($data);
 
-        $audit->log(
-            $request->user(),
-            'location.updated',
-            $location,
-            $old,
-            $location->only(['name', 'code', 'city', 'country_code', 'latitude', 'longitude'])
-        );
+        $audit->log($request->user(), 'location.updated', $location, $old, $data);
 
-        return redirect()
-            ->route('admin.locations.index')
-            ->with('status', "Location {$location->name} ({$location->code}) was updated.");
+        return redirect()->route('admin.locations.index')->with('status', "Port {$location->name} was updated.");
     }
 
     public function destroy(Request $request, Location $location, AuditService $audit): RedirectResponse
     {
-        Gate::authorize('manage-reference-data');
-
-        $usedInShipments = Shipment::query()
+        $inUse = Shipment::query()
             ->where('origin_id', $location->id)
             ->orWhere('destination_id', $location->id)
             ->exists();
-        $usedInTracking = TrackingEvent::query()->where('location_id', $location->id)->exists();
 
-        if ($usedInShipments || $usedInTracking) {
-            return back()->withErrors([
-                'location' => "Cannot delete {$location->name} ({$location->code}) because it is referenced by shipments or tracking events.",
+        if ($inUse) {
+            throw ValidationException::withMessages([
+                'location' => ['This port is used by existing shipments and cannot be deleted.'],
             ]);
         }
 
-        $label = "{$location->name} ({$location->code})";
-        $audit->log($request->user(), 'location.deleted', $location, ['name' => $location->name, 'code' => $location->code]);
+        $old = $location->only(['name', 'code', 'city', 'country_code']);
+        $name = $location->name;
+
+        $audit->log($request->user(), 'location.deleted', $location, $old);
         $location->delete();
 
-        return redirect()
-            ->route('admin.locations.index')
-            ->with('status', "Location {$label} was deleted.");
+        return redirect()->route('admin.locations.index')->with('status', "Port {$name} was deleted.");
     }
 
     /** @return array<string, mixed> */
-    private function validated(Request $request, ?Location $location = null): array
+    private function validated(Request $request, ?Location $location): array
     {
         $request->merge([
             'code' => strtoupper(trim((string) $request->input('code'))),
@@ -123,9 +100,9 @@ class LocationController extends Controller
 
         return $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'code' => ['required', 'string', 'max:10', Rule::unique('locations', 'code')->ignore($location)],
+            'code' => ['required', 'string', 'max:10', 'alpha_dash', Rule::unique('locations', 'code')->ignore($location)],
             'city' => ['required', 'string', 'max:255'],
-            'country_code' => ['required', 'string', 'size:2'],
+            'country_code' => ['required', 'string', 'size:2', 'alpha'],
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
         ]);

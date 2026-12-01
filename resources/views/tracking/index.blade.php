@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Live tracking')
+@section('title', __('Live tracking'))
 @section('fullscreen', '1')
 
 @section('content')
@@ -20,42 +20,42 @@
                 <div class="flex items-center gap-2">
                     <x-kawaii.acorn class="kawaii-bob h-10 w-10 shrink-0" />
                     <div class="min-w-0 flex-1">
-                        <h1 class="text-lg font-extrabold leading-tight text-slate-900">Live tracking</h1>
-                        <p id="track-updated" class="truncate text-xs text-slate-500">Loading...</p>
+                        <h1 class="text-lg font-extrabold leading-tight text-slate-900">{{ __('Live tracking') }}</h1>
+                        <p id="track-updated" class="truncate text-xs text-slate-500">{{ __('Loading...') }}</p>
                     </div>
-                    <button id="track-refresh" type="button" class="{{ $ghostButton }}">Refresh</button>
+                    <button id="track-refresh" type="button" class="{{ $ghostButton }}">{{ __('Refresh') }}</button>
                 </div>
 
                 <p id="track-error" class="hidden rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800" role="alert"></p>
 
-                <label for="track-search" class="sr-only">Search shipments</label>
-                <input id="track-search" type="search" placeholder="Search number, city, customer" class="{{ $inputClass }}">
+                <label for="track-search" class="sr-only">{{ __('Search shipments') }}</label>
+                <input id="track-search" type="search" placeholder="{{ __('Search number, city, customer') }}" class="{{ $inputClass }}">
 
-                <label for="track-status" class="sr-only">Filter</label>
+                <label for="track-status" class="sr-only">{{ __('Filter') }}</label>
                 <select id="track-status" class="{{ $inputClass }}">
-                    <option value="">All shipments</option>
-                    <option value="ACTIVE">Active (not delivered)</option>
-                    <option value="DELAYED">Delayed only</option>
-                    <option value="CREATED">Created</option>
-                    <option value="BOOKED">Booked</option>
-                    <option value="PICKED_UP">Picked up</option>
-                    <option value="IN_TRANSIT">In transit</option>
-                    <option value="DELIVERED">Delivered</option>
-                    <option value="CANCELLED">Cancelled</option>
+                    <option value="">{{ __('All shipments') }}</option>
+                    <option value="ACTIVE">{{ __('Active (not delivered)') }}</option>
+                    <option value="DELAYED">{{ __('Delayed only') }}</option>
+                    <option value="CREATED">{{ __('Created') }}</option>
+                    <option value="BOOKED">{{ __('Booked') }}</option>
+                    <option value="PICKED_UP">{{ __('Picked up') }}</option>
+                    <option value="IN_TRANSIT">{{ __('In transit') }}</option>
+                    <option value="DELIVERED">{{ __('Delivered') }}</option>
+                    <option value="CANCELLED">{{ __('Cancelled') }}</option>
                 </select>
 
                 <div class="flex items-center justify-between gap-2">
-                    <p id="track-count" class="text-xs text-slate-500">Loading...</p>
-                    <button id="track-world" type="button" class="{{ $ghostButton }}">World view</button>
+                    <p id="track-count" class="text-xs text-slate-500">{{ __('Loading...') }}</p>
+                    <button id="track-world" type="button" class="{{ $ghostButton }}">{{ __('World view') }}</button>
                 </div>
 
-                <p class="text-xs text-slate-500">Tap a shipment or a marker to follow its journey, then tap any step to jump there.</p>
+                <p class="text-xs text-slate-500">{{ __('Tap a shipment or a marker to follow its journey, then tap any step to jump there.') }}</p>
             </div>
 
             <ul id="track-list" class="min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto"></ul>
 
             <details class="border-t-2 border-slate-200 p-3 text-xs text-slate-600">
-                <summary class="cursor-pointer font-bold text-slate-700">Map legend</summary>
+                <summary class="cursor-pointer font-bold text-slate-700">{{ __('Map legend') }}</summary>
                 <div class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
                     <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-slate-500"></span>Created</span>
                     <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-blue-500"></span>Booked</span>
