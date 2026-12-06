@@ -116,15 +116,15 @@
                         </dd>
                     </div>
                     <div>
-                        <dt class="text-slate-500">{{ __('Declared value (USD)') }}</dt>
+                        <dt class="text-slate-500">{{ __('Declared value') }} ({{ \App\Support\Currency::code() }})</dt>
                         <dd class="font-bold">
-                            {{ $shipment->declared_value_usd !== null ? '$'.number_format((float) $shipment->declared_value_usd, 2).' USD' : '-' }}
+                            {{ \App\Support\Currency::format($shipment->declared_value_usd) }}
                         </dd>
                     </div>
                     <div>
-                        <dt class="text-slate-500">{{ __('Freight cost (USD)') }}</dt>
+                        <dt class="text-slate-500">{{ __('Freight cost') }} ({{ \App\Support\Currency::code() }})</dt>
                         <dd class="font-bold">
-                            {{ $shipment->freight_cost_usd !== null ? '$'.number_format((float) $shipment->freight_cost_usd, 2).' USD' : '-' }}
+                            {{ \App\Support\Currency::format($shipment->freight_cost_usd) }}
                         </dd>
                     </div>
                     <div><dt class="text-slate-500">Expected departure</dt><dd class="font-bold">{{ $fmt($shipment->expected_departure_at) }}</dd></div>

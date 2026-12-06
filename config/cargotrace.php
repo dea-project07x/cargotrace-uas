@@ -17,6 +17,9 @@ return [
         'grace_minutes' => (int) env('DELAY_GRACE_MINUTES', 0),
     ],
 
+    // Display exchange rate when UI locale is Indonesian (amounts are stored in USD).
+    'usd_to_idr_rate' => (int) env('USD_TO_IDR_RATE', 16000),
+
     /*
     |--------------------------------------------------------------------------
     | Demo quick login (login page)

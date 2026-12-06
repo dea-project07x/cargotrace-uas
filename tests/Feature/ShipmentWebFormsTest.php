@@ -360,12 +360,20 @@ class ShipmentWebFormsTest extends TestCase
 
         $this->actingAs($operator)->get(route('shipments.show', $shipment))
             ->assertOk()
-            ->assertSee('$25,400.50 USD')
-            ->assertSee('$1,850.00 USD');
+            ->assertSee('$25,400.50')
+            ->assertSee('$1,850.00');
 
         $this->actingAs($operator)->get('/shipments')
             ->assertOk()
             ->assertSee('$25,400.50')
             ->assertSee('Freight $1,850.00');
+
+        $operator->forceFill(['locale' => 'id'])->save();
+
+        $this->actingAs($operator)->get('/shipments')
+            ->assertOk()
+            ->assertSee('Nilai (IDR)', false)
+            ->assertSee('Rp 406.408.000')
+            ->assertSee('Biaya kirim Rp 29.600.000');
     }
 }

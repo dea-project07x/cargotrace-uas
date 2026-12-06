@@ -154,8 +154,11 @@
     "No notifications yet": "Belum ada notifikasi",
     "You will see delay alerts and exception updates here.": "Peringatan keterlambatan dan pembaruan eksepsi akan muncul di sini.",
 
+    "Value": "Nilai",
     "Value (USD)": "Nilai (USD)",
     "Freight": "Biaya kirim",
+    "Declared value": "Nilai barang",
+    "Freight cost": "Biaya pengiriman",
     "Declared value (USD $, optional)": "Nilai barang (USD $, opsional)",
     "Freight cost (USD $, optional)": "Biaya pengiriman (USD $, opsional)",
     "Declared value (USD)": "Nilai barang (USD)",
