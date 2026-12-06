@@ -41,6 +41,8 @@ class StoreShipmentRequest extends FormRequest
             'cargo_type' => ['required', 'string', 'max:100'],
             'weight_kg' => ['required', 'numeric', 'min:0.01', 'max:10000000'],
             'volume_cbm' => ['nullable', 'numeric', 'min:0', 'max:10000000'],
+            'declared_value_usd' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'freight_cost_usd' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
             'expected_departure_at' => ['required', 'date'],
             'expected_arrival_at' => ['required', 'date', 'after:expected_departure_at'],
             'items' => ['nullable', 'array', 'max:100'],

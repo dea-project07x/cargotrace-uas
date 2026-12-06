@@ -70,6 +70,8 @@ class DatabaseSeeder extends Seeder
                 'cargo_type' => $cargo,
                 'weight_kg' => $kg,
                 'volume_cbm' => round($kg / 90, 2),
+                'declared_value_usd' => round($kg * 4.5, 2),
+                'freight_cost_usd' => round(650 + ($kg * 0.18), 2),
                 'expected_departure_at' => now()->subHours($depH),
                 'expected_arrival_at' => now()->subHours($arrH),
                 'items' => [['description' => $cargo, 'quantity' => 10, 'unit_weight_kg' => round($kg / 10, 2)]],

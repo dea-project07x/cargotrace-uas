@@ -344,4 +344,28 @@ class ShipmentWebFormsTest extends TestCase
         $this->actingAs($this->userWithRole(UserRole::Operator))->get('/shipments')
             ->assertViewHas('carriers', fn ($carriers) => $carriers->count() === 2);
     }
+
+    public function test_usd_currency_fields_are_saved_and_displayed(): void
+    {
+        $operator = $this->userWithRole(UserRole::Operator);
+        $customer = $this->userWithRole(UserRole::Customer);
+        $payload = $this->shipmentPayload($customer);
+        $payload['declared_value_usd'] = 25400.50;
+        $payload['freight_cost_usd'] = 1850.00;
+
+        $response = $this->actingAs($operator)->post('/shipments', $payload);
+        $shipment = Shipment::latest('id')->firstOrFail();
+
+        $response->assertRedirect(route('shipments.show', $shipment));
+
+        $this->actingAs($operator)->get(route('shipments.show', $shipment))
+            ->assertOk()
+            ->assertSee('$25,400.50 USD')
+            ->assertSee('$1,850.00 USD');
+
+        $this->actingAs($operator)->get('/shipments')
+            ->assertOk()
+            ->assertSee('$25,400.50')
+            ->assertSee('Freight $1,850.00');
+    }
 }

@@ -20,6 +20,7 @@ class Shipment extends Model
     protected $fillable = [
         'customer_id', 'carrier_id', 'origin_id', 'destination_id',
         'cargo_type', 'weight_kg', 'volume_cbm',
+        'declared_value_usd', 'freight_cost_usd',
         'expected_departure_at', 'expected_arrival_at',
     ];
 
@@ -30,6 +31,8 @@ class Shipment extends Model
             'delay_severity' => Severity::class,
             'weight_kg' => 'decimal:2',
             'volume_cbm' => 'decimal:2',
+            'declared_value_usd' => 'decimal:2',
+            'freight_cost_usd' => 'decimal:2',
             'expected_departure_at' => 'datetime',
             'expected_arrival_at' => 'datetime',
             'estimated_arrival_at' => 'datetime',

@@ -115,6 +115,18 @@
                             @if ($shipment->volume_cbm !== null) / {{ number_format((float) $shipment->volume_cbm, 2) }} cbm @endif
                         </dd>
                     </div>
+                    <div>
+                        <dt class="text-slate-500">Declared value (USD)</dt>
+                        <dd class="font-bold">
+                            {{ $shipment->declared_value_usd !== null ? '$'.number_format((float) $shipment->declared_value_usd, 2).' USD' : '-' }}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-slate-500">Freight cost (USD)</dt>
+                        <dd class="font-bold">
+                            {{ $shipment->freight_cost_usd !== null ? '$'.number_format((float) $shipment->freight_cost_usd, 2).' USD' : '-' }}
+                        </dd>
+                    </div>
                     <div><dt class="text-slate-500">Expected departure</dt><dd class="font-bold">{{ $fmt($shipment->expected_departure_at) }}</dd></div>
                     <div><dt class="text-slate-500">Expected arrival</dt><dd class="font-bold">{{ $fmt($shipment->expected_arrival_at) }}</dd></div>
                     <div><dt class="text-slate-500">Current ETA</dt><dd class="font-bold">{{ $fmt($shipment->estimated_arrival_at) }}</dd></div>

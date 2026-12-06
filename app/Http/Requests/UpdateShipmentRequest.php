@@ -23,6 +23,8 @@ class UpdateShipmentRequest extends FormRequest
             'cargo_type' => ['sometimes', 'string', 'max:100'],
             'weight_kg' => ['sometimes', 'numeric', 'min:0.01', 'max:10000000'],
             'volume_cbm' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:10000000'],
+            'declared_value_usd' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'freight_cost_usd' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999999.99'],
             'expected_departure_at' => ['sometimes', 'date'],
             'expected_arrival_at' => ['sometimes', 'date'],
         ];

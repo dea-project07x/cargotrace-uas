@@ -130,6 +130,7 @@
                     <th class="px-4 py-3">Route</th>
                     <th class="px-4 py-3">Carrier</th>
                     <th class="px-4 py-3">Status</th>
+                    <th class="px-4 py-3">Value (USD)</th>
                     <th class="px-4 py-3">ETA</th>
                     <th class="px-4 py-3">Delay</th>
                 </tr>
@@ -154,6 +155,16 @@
                         <td class="px-4 py-3">{{ $shipment->carrier->name }}</td>
                         <td class="px-4 py-3"><x-status-badge :status="$shipment->status" /></td>
                         <td class="whitespace-nowrap px-4 py-3">
+                            @if ($shipment->declared_value_usd !== null)
+                                <span class="font-bold text-slate-900">${{ number_format((float) $shipment->declared_value_usd, 2) }}</span>
+                            @else
+                                <span class="text-slate-400">-</span>
+                            @endif
+                            @if ($shipment->freight_cost_usd !== null)
+                                <div class="text-xs text-slate-400">Freight ${{ number_format((float) $shipment->freight_cost_usd, 2) }}</div>
+                            @endif
+                        </td>
+                        <td class="whitespace-nowrap px-4 py-3">
                             {{ $fmt($shipment->estimated_arrival_at) }}
                             <div class="text-xs text-slate-400">Expected {{ $fmt($shipment->expected_arrival_at) }}</div>
                         </td>
@@ -161,7 +172,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="{{ $isCustomer ? 6 : 7 }}" class="px-4 py-10 text-center text-slate-500">
+                        <td colspan="{{ $isCustomer ? 7 : 8 }}" class="px-4 py-10 text-center text-slate-500">
                             <x-kawaii.acorn class="kawaii-bob mx-auto mb-2 h-16 w-16" />
                             No shipments match your filters.
                         </td>
