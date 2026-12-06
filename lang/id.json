@@ -152,5 +152,12 @@
     "Open shipment": "Buka pengiriman",
     "Mark as read": "Tandai sudah dibaca",
     "No notifications yet": "Belum ada notifikasi",
-    "You will see delay alerts and exception updates here.": "Peringatan keterlambatan dan pembaruan eksepsi akan muncul di sini."
+    "You will see delay alerts and exception updates here.": "Peringatan keterlambatan dan pembaruan eksepsi akan muncul di sini.",
+
+    "Value (USD)": "Nilai (USD)",
+    "Freight": "Biaya kirim",
+    "Declared value (USD $, optional)": "Nilai barang (USD $, opsional)",
+    "Freight cost (USD $, optional)": "Biaya pengiriman (USD $, opsional)",
+    "Declared value (USD)": "Nilai barang (USD)",
+    "Freight cost (USD)": "Biaya pengiriman (USD)"
 }

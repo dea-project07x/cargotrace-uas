@@ -116,13 +116,13 @@
                         </dd>
                     </div>
                     <div>
-                        <dt class="text-slate-500">Declared value (USD)</dt>
+                        <dt class="text-slate-500">{{ __('Declared value (USD)') }}</dt>
                         <dd class="font-bold">
                             {{ $shipment->declared_value_usd !== null ? '$'.number_format((float) $shipment->declared_value_usd, 2).' USD' : '-' }}
                         </dd>
                     </div>
                     <div>
-                        <dt class="text-slate-500">Freight cost (USD)</dt>
+                        <dt class="text-slate-500">{{ __('Freight cost (USD)') }}</dt>
                         <dd class="font-bold">
                             {{ $shipment->freight_cost_usd !== null ? '$'.number_format((float) $shipment->freight_cost_usd, 2).' USD' : '-' }}
                         </dd>

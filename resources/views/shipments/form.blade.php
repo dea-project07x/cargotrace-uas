@@ -98,12 +98,12 @@
                     @error('volume_cbm') <p class="mt-1 text-sm font-semibold text-red-600">{{ $message }}</p> @enderror
                 </div>
                 <div>
-                    <label for="declared_value_usd" class="{{ $label }}">Declared value (USD $, optional)</label>
+                    <label for="declared_value_usd" class="{{ $label }}">{{ __('Declared value (USD $, optional)') }}</label>
                     <input id="declared_value_usd" name="declared_value_usd" type="number" step="0.01" min="0" value="{{ old('declared_value_usd', $shipment?->declared_value_usd) }}" placeholder="e.g. 25000.00" class="{{ $input }}">
                     @error('declared_value_usd') <p class="mt-1 text-sm font-semibold text-red-600">{{ $message }}</p> @enderror
                 </div>
                 <div>
-                    <label for="freight_cost_usd" class="{{ $label }}">Freight cost (USD $, optional)</label>
+                    <label for="freight_cost_usd" class="{{ $label }}">{{ __('Freight cost (USD $, optional)') }}</label>
                     <input id="freight_cost_usd" name="freight_cost_usd" type="number" step="0.01" min="0" value="{{ old('freight_cost_usd', $shipment?->freight_cost_usd) }}" placeholder="e.g. 1850.00" class="{{ $input }}">
                     @error('freight_cost_usd') <p class="mt-1 text-sm font-semibold text-red-600">{{ $message }}</p> @enderror
                 </div>

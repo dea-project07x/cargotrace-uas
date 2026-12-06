@@ -130,7 +130,7 @@
                     <th class="px-4 py-3">Route</th>
                     <th class="px-4 py-3">Carrier</th>
                     <th class="px-4 py-3">Status</th>
-                    <th class="px-4 py-3">Value (USD)</th>
+                    <th class="px-4 py-3">{{ __('Value (USD)') }}</th>
                     <th class="px-4 py-3">ETA</th>
                     <th class="px-4 py-3">Delay</th>
                 </tr>
@@ -161,7 +161,7 @@
                                 <span class="text-slate-400">-</span>
                             @endif
                             @if ($shipment->freight_cost_usd !== null)
-                                <div class="text-xs text-slate-400">Freight ${{ number_format((float) $shipment->freight_cost_usd, 2) }}</div>
+                                <div class="text-xs text-slate-400">{{ __('Freight') }} ${{ number_format((float) $shipment->freight_cost_usd, 2) }}</div>
                             @endif
                         </td>
                         <td class="whitespace-nowrap px-4 py-3">
