@@ -1,0 +1,132 @@
+================================================================================
+CARGOTRACE - MANUAL INSTALASI PROJECT (LOCAL & PRODUCTION)
+Global Shipment Visibility & Tracking Platform (Laravel 12 + MySQL 8)
+================================================================================
+
+Repository GitHub : https://github.com/dea-project07x/cargotrace-uas
+Live Demo URL     : https://cargotrace-uas-production-e36cd9c9.up.railway.app
+
+--------------------------------------------------------------------------------
+1. PRASYARAT SISTEM (REQUIREMENTS)
+--------------------------------------------------------------------------------
+Pastikan software berikut sudah terpasang di komputer:
+- PHP >= 8.2 (disarankan PHP 8.3+) dengan ekstensi:
+  pdo_mysql, pdo_sqlite, mbstring, openssl, bcmath, intl, zip, fileinfo
+- Composer (https://getcomposer.org)
+- Node.js >= 18 & npm (https://nodejs.org)
+- MySQL >= 8.0 (bisa via Laragon, XAMPP, atau MySQL Server)
+- Git (https://git-scm.com)
+
+--------------------------------------------------------------------------------
+2. LANGKAH INSTALASI LOKAL (WINDOWS / MACOS / LINUX)
+--------------------------------------------------------------------------------
+Buka Terminal / Command Prompt (CMD), lalu jalankan perintah berikut berurutan:
+
+Langkah 1: Clone repository dari GitHub
+    git clone https://github.com/dea-project07x/cargotrace-uas.git cargotrace
+    cd cargotrace
+
+Langkah 2: Install dependency backend (PHP / Laravel)
+    composer install
+
+Langkah 3: Install dependency frontend & build asset (Vite + Tailwind + Leaflet + Chart.js)
+    npm install
+    npm run build
+
+Langkah 4: Salin file konfigurasi environment
+    - Di Windows (CMD):
+      copy .env.example .env
+    - Di macOS / Linux / Git Bash:
+      cp .env.example .env
+
+Langkah 5: Generate application key Laravel
+    php artisan key:generate
+
+Langkah 6: Buat database MySQL kosong
+    Buka phpMyAdmin / MySQL CLI / HeidiSQL, lalu buat database baru bernama:
+      cargotrace
+    (Contoh perintah SQL: CREATE DATABASE cargotrace CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;)
+
+Langkah 7: Sesuaikan file .env
+    Buka file .env dan pastikan konfigurasi database & parameter berikut sesuai:
+      APP_NAME=CargoTrace
+      APP_ENV=local
+      APP_DEBUG=true
+      APP_URL=http://127.0.0.1:8000
+
+      DB_CONNECTION=mysql
+      DB_HOST=127.0.0.1
+      DB_PORT=3306
+      DB_DATABASE=cargotrace
+      DB_USERNAME=root
+      DB_PASSWORD=
+
+      # Parameter aturan delay (dalam jam / menit)
+      DELAY_LOW_MAX_HOURS=6
+      DELAY_MEDIUM_MAX_HOURS=24
+      DELAY_GRACE_MINUTES=0
+
+      # Kurs tampilan IDR saat bahasa diubah ke Bahasa Indonesia (ID)
+      USD_TO_IDR_RATE=16000
+
+      # Kartu Quick Demo Login di halaman /login
+      DEMO_LOGIN=true
+      DEMO_PASSWORD=password
+
+      # API Cuaca Eksternal (Open-Meteo - tanpa API key untuk non-komersial)
+      WEATHER_API_URL=https://api.open-meteo.com/v1/forecast
+      WEATHER_TIMEOUT=8
+      WEATHER_CACHE_MINUTES=15
+
+Langkah 8: Jalankan migrasi tabel dan seeder data demo
+    php artisan migrate --seed
+
+    Perintah ini akan membuat seluruh tabel database beserta:
+    - 4 akun demo (Admin, Operator, Customer 1, Customer 2)
+    - 3 carrier logistik
+    - 37 pelabuhan dunia (Indonesia, Asia, Eropa, Amerika, Afrika, Oseania)
+    - 7 data pengiriman demo (termasuk status delay, exception OPEN & RESOLVED,
+      nilai barang & biaya kirim USD, tracking timeline, notifikasi, dan audit log)
+
+Langkah 9: Jalankan server lokal
+    php artisan serve
+
+Langkah 10: Buka aplikasi di browser
+    Akses: http://127.0.0.1:8000
+
+--------------------------------------------------------------------------------
+3. AKUN DEMO UNTUK LOGIN
+--------------------------------------------------------------------------------
+Password untuk semua akun demo: password
+
+- Administrator      : admin@cargotrace.test
+- Logistics Operator : operator@cargotrace.test
+- Customer 1         : customer1@cargotrace.test
+- Customer 2         : customer2@cargotrace.test
+
+--------------------------------------------------------------------------------
+4. MENJALANKAN AUTOMATED TEST (PHPUNIT)
+--------------------------------------------------------------------------------
+Pengujian menggunakan SQLite in-memory (tidak mengubah data MySQL):
+    php artisan test
+
+Hasil yang diharapkan: seluruh 161 test (800 assertions) lulus (PASS).
+
+--------------------------------------------------------------------------------
+5. PENGUJIAN REST API (POSTMAN)
+--------------------------------------------------------------------------------
+1. Buka aplikasi Postman.
+2. Pilih Import -> pilih file: docs/CargoTrace.postman_collection.json
+3. Jalankan request "Auth -> Login (Operator)" untuk mendapatkan Bearer Token
+   (token tersimpan otomatis ke variabel koleksi {{token}}).
+4. Uji endpoint Shipments, Tracking, Exceptions, Carriers, dan Locations.
+
+--------------------------------------------------------------------------------
+6. INSTALASI / DEPLOYMENT MENGGUNAKAN DOCKER (OPSIONAL)
+--------------------------------------------------------------------------------
+Project juga menyertakan Dockerfile dan docker/entrypoint.sh untuk deployment
+otomatis (seperti di Railway):
+    docker build -t cargotrace .
+    docker run -p 8080:8080 --env-file .env cargotrace
+
+================================================================================
