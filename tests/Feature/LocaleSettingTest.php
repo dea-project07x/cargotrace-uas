@@ -68,4 +68,27 @@ class LocaleSettingTest extends TestCase
             ->post('/locale', ['locale' => 'fr'])
             ->assertSessionHasErrors('locale');
     }
+
+    public function test_user_can_switch_to_japanese_and_see_jpy_currency(): void
+    {
+        $operator = $this->userWithRole(UserRole::Operator);
+        $shipment = $this->shipmentFor($this->userWithRole(UserRole::Customer));
+        $shipment->forceFill(['declared_value_usd' => 1000.00, 'freight_cost_usd' => 100.00])->save();
+
+        $this->actingAs($operator)
+            ->from('/shipments')
+            ->post('/locale', ['locale' => 'ja'])
+            ->assertRedirect('/shipments');
+
+        $this->assertSame('ja', $operator->fresh()->locale);
+
+        $this->actingAs($operator->fresh())
+            ->get('/shipments')
+            ->assertOk()
+            ->assertSee('<html lang="ja">', false)
+            ->assertSee('配送一覧')
+            ->assertSee('貨物価額 (JPY)', false)
+            ->assertSee('¥150,000')
+            ->assertSee('運賃 ¥15,000');
+    }
 }
