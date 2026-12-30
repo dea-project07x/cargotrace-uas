@@ -9,6 +9,13 @@ sed -ri "s/<VirtualHost \*:80>/<VirtualHost *:${PORT}>/" /etc/apache2/sites-avai
 
 php artisan config:clear >/dev/null 2>&1 || true
 
+# Create SQLite file automatically if SQLite is configured (e.g., Render free tier)
+if [ "${DB_CONNECTION:-}" = "sqlite" ] && [ -n "${DB_DATABASE:-}" ]; then
+    mkdir -p "$(dirname "${DB_DATABASE}")"
+    touch "${DB_DATABASE}"
+    chown www-data:www-data "$(dirname "${DB_DATABASE}")" "${DB_DATABASE}"
+fi
+
 # Wait briefly for external MySQL if it is starting alongside the web service
 for i in $(seq 1 15); do
     if php artisan migrate --force; then
