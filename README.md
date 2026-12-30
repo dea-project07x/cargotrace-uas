@@ -3,7 +3,7 @@
 Global shipment visibility and tracking platform built with Laravel and MySQL.
 Final project (UAS) for Web Programming 2.
 
-> **Live demo:** https://cargotrace-uas-production-e36cd9c9.up.railway.app
+> **Live demo:** https://cargotrace-uas-production.up.railway.app
 > **Demo accounts:** see [Demo accounts](#demo-accounts)
 
 ## Problem

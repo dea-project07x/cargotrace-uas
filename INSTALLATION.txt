@@ -4,7 +4,7 @@ Global Shipment Visibility & Tracking Platform (Laravel 12 + MySQL 8)
 ================================================================================
 
 Repository GitHub : https://github.com/dea-project07x/cargotrace-uas
-Live Demo URL     : https://cargotrace-uas-production-e36cd9c9.up.railway.app
+Live Demo URL     : https://cargotrace-uas-production.up.railway.app
 
 --------------------------------------------------------------------------------
 1. PRASYARAT SISTEM (REQUIREMENTS)

@@ -26,9 +26,18 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $user = fn (string $name, string $email, UserRole $role) => User::factory()->create([
-            'name' => $name, 'email' => $email, 'role' => $role,
-        ]);
+        $user = function (string $name, string $email, UserRole $role): User {
+            $account = new User([
+                'name' => $name,
+                'email' => $email,
+                'password' => 'password',
+            ]);
+            $account->role = $role;
+            $account->email_verified_at = now();
+            $account->save();
+
+            return $account;
+        };
 
         $user('Admin CargoTrace', 'admin@cargotrace.test', UserRole::Admin);
         $operator = $user('Operator Logistik', 'operator@cargotrace.test', UserRole::Operator);
